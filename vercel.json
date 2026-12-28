@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {"source": "/welcome", "destination": "/", "permanent": false},
+    {"source": "/home1", "destination": "/", "permanent": false},
+    {"source": "/home1-2", "destination": "/", "permanent": false},
+    {"source": "/houston", "destination": "/", "permanent": false},
+    {"source": "/store", "destination": "/", "permanent": false},
+    {"source": "/about", "destination": "/#about", "permanent": false},
+    {"source": "/media", "destination": "/#film", "permanent": false},
+    {"source": "/live", "destination": "/#connections", "permanent": false},
+    {"source": "/connections", "destination": "/#connections", "permanent": false},
+    {"source": "/presale", "destination": "/#connections", "permanent": false},
+    {"source": "/secret", "destination": "/#connections", "permanent": false},
+    {"source": "/soldout", "destination": "/#connections", "permanent": false},
+    {"source": "/contact", "destination": "/#book", "permanent": false},
+    {"source": "/booking-1", "destination": "/#book", "permanent": false}
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "(?<name>.*)\\.vercel\\.app" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    }
+  ]
+}

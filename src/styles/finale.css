@@ -1,0 +1,42 @@
+/* The finale. Black, then his eyes, then one photograph. */
+.fin { position: relative; z-index: 2; height: 400vh; height: 400lvh; background: var(--black); }
+.fin-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; overflow: clip; }
+.fin-view, .fin-eyes { position: absolute; inset: 0; }
+.fin-eyes { width: 100%; height: 100%; }
+.fin-cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-shadow: 0 0 0 var(--edge, 20px) var(--white); background: #04020a; }
+.fin-cam img { position: absolute; max-width: none; }
+.fin-sharp { inset: 0; width: 100%; height: 100%; }
+/* The card sits in the photograph: above him, below his thumb. */
+.fin-card { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.fin-card canvas { display: block; width: 100%; height: 100%; }
+.fin-hand { left: 44%; top: 70.6667%; width: 32%; height: 18%; pointer-events: none; }
+.fin-dot { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--amber); visibility: hidden; }
+
+.fin-think, .fin-hush, .fin-end { opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0s 0.2s; }
+.fin[data-think] .fin-think, .fin[data-hush] .fin-hush, .fin[data-end] .fin-end { opacity: 1; visibility: visible; transition: opacity 0.45s, visibility 0s; }
+.fin-think { position: absolute; left: 50%; top: 50%; width: 92vw; transform: translate(-50%, -50%); text-align: center; font-size: clamp(3.25rem, 1.2rem + 7.4vw, 9rem); font-stretch: 60%; line-height: 0.88; }
+.fin-hush { position: absolute; left: var(--gutter); bottom: 11vh; z-index: 2; font-size: var(--t-lead); max-width: 16ch; }
+.fin-end { position: absolute; top: 50%; right: var(--gutter); transform: translateY(-50%); }
+.fin-end h2 { font-size: clamp(3rem, 0.6rem + 7.6vw, 9.5rem); font-stretch: 60%; line-height: 0.86; max-width: 7ch; }
+.fin-same { font-size: var(--t-lead); margin-bottom: 0.9rem; }
+.fin .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin-top: 2rem; }
+.fin[data-picked] [data-repick] { display: none; }
+
+@media (max-aspect-ratio: 4/5) {
+  .fin-hush { bottom: auto; top: 70%; }
+  .fin-end { left: var(--gutter); right: var(--gutter); transform: none; }
+  .fin-end h2 { font-size: min(13.6vw, 7.6vh); max-width: none; }
+  .fin-same { margin-bottom: 0.35rem; }
+  .fin .acts { margin-top: 1rem; }
+}
+/* A phone on its side. */
+@media (min-aspect-ratio: 4/5) and (max-height: 30rem) {
+  .fin-end { top: calc(50% + var(--bar) / 2); }
+  .fin-end h2 { font-size: 13.5vh; }
+  .fin-same { font-size: var(--t-body); margin-bottom: 0.4rem; }
+  .fin .acts { margin-top: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fin { height: auto; }
+  .fin-stage { position: relative; }
+}

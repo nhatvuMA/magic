@@ -1,0 +1,45 @@
+# Caesar
+
+A one-page site for Caesar, magician and mentalist in Houston (caesarmagic.com). The page performs one card trick on the visitor and ends at the booking form.
+
+How the trick works is left out of this file on purpose. Please don't publish it.
+
+## Run it
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+`npm run build` writes the finished site to `dist`. It is plain HTML, CSS and JavaScript, so any static host will do.
+
+## On Vercel
+
+Vercel recognizes the project (Vite) and needs no settings. `vercel.json` does two things: it sends the addresses of the old site to the right place on the new one, and it keeps the site out of search results for as long as it lives on a `vercel.app` address.
+
+## Before it goes live
+
+1. **Connect the forms.** Without a form service, both forms open the visitor's own email app with everything written out, and the page says so. To receive enquiries directly, set `VITE_FORM_ENDPOINT` to the address of a service that accepts JSON (Formspree, Basin or your own) and build again. On Vercel that is Settings, Environment Variables, then a new deployment.
+2. **Get the original photos and films.** Everything here comes from his current site and is compressed.
+
+## Where things are
+
+| | |
+|---|---|
+| `index.html` | All fixed text, the photos and the structured data for Google |
+| `src/sections/` | One file per chapter. Lines that depend on the trick are here |
+| `src/stage/deck.js` | The 3D deck. `flat.js` replaces it where WebGL is missing |
+| `src/lib/cards.js` | Draws every card, front and back |
+| `src/lib/photo.js` | The photograph: light, lens and grain |
+| `src/lib/send.js`, `asked.js` | Both forms, and how an enquiry is worded |
+| `src/lib/place.js` | Keeps the visitor's place when a phone is turned |
+| `src/styles/base.css` | Colors, type sizes and buttons |
+| `src/styles/plain.css` | The page for browsers where the script never arrives |
+| `public/video/` | `film.mp4` is his film, with sound. `loop.mp4` and `loop-m.mp4` are the silent cuts for wide and upright screens |
+
+The typeface is Science Gothic, free to use (license in `public/fonts`). Photos, films and the logo belong to Caesar.
+
+With reduced motion switched on, nothing flies, nothing scrolls by itself and the film waits for a click. Everything works from the keyboard.

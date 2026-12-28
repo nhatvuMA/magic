@@ -1,0 +1,118 @@
+/* Caesar. One typeface, stage-gel colours, one circle of light. */
+
+@font-face {
+  font-family: 'Science Gothic';
+  src: url('/fonts/science-gothic.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 200%;
+  font-display: swap;
+}
+
+:root {
+  --blue: #2b06b8;
+  --blue-deep: #1a0378;
+  --amber: #ff9a2e;
+  --amber-pale: #ffd2a1;
+  --red: #d3101e;
+  --black: #000;
+  --white: #fff;
+
+  --gutter: clamp(1.25rem, 4.2vw, 4rem);
+  --bar: 4.75rem;
+  --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
+  --snap: cubic-bezier(0.7, 0, 0.15, 1);
+
+  --t-body: clamp(1.125rem, 1.03rem + 0.36vw, 1.375rem);
+  --t-lead: clamp(1.375rem, 1.12rem + 1vw, 2rem);
+  --t-head: clamp(2.5rem, 1.2rem + 5.4vw, 6rem);
+  --t-small: 1rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--black); }
+html.lenis { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+
+body {
+  font-family: 'Science Gothic', 'Arial Narrow', Arial, sans-serif;
+  font-size: var(--t-body);
+  font-weight: 385;
+  font-stretch: 77%;
+  font-variation-settings: 'CTRS' 22;
+  line-height: 1.46;
+  color: var(--white);
+  background: var(--black);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+img, svg, video, canvas { display: block; max-width: 100%; }
+button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; -webkit-tap-highlight-color: transparent; }
+ul, ol { list-style: none; padding: 0; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+legend { padding: 0; }
+[hidden] { display: none !important; }
+
+:focus-visible { outline: 3px solid var(--focus, var(--amber)); outline-offset: 4px; border-radius: 4px; }
+/* Places the page moves focus to. They are not controls, so they get no ring. */
+[tabindex='-1']:focus { outline: none; }
+::selection { background: var(--amber); color: var(--black); }
+
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.skip-link {
+  position: fixed; left: var(--gutter); top: 0.75rem; z-index: 200;
+  background: var(--white); color: var(--black); padding: 0.75rem 1.25rem; border-radius: 99px;
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+
+/* Display type: heavy stems, horizontals as thin as thread. */
+.display {
+  font-weight: 900;
+  font-stretch: 72%;
+  font-variation-settings: 'CTRS' 85;
+  line-height: 0.92;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.head { font-size: var(--t-head); }
+.lead { font-size: var(--t-lead); line-height: 1.3; text-wrap: pretty; }
+.small { font-size: var(--t-small); line-height: 1.5; }
+p { text-wrap: pretty; }
+
+/* One button shape. The label says exactly what happens. */
+.btn {
+  --bg: var(--amber); --ink: var(--black);
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 3.25rem; padding: 0.85rem 1.6rem; border-radius: 99px;
+  background: var(--bg); color: var(--ink);
+  font-weight: 640; font-stretch: 78%; line-height: 1.1; text-align: center; text-decoration: none; white-space: nowrap;
+  transition: font-stretch 0.45s var(--ease), transform 0.2s var(--ease);
+}
+@media (hover: hover) { .btn:hover { font-stretch: 94%; } }
+.btn:active { transform: scale(0.97); }
+.btn[disabled] { opacity: 0.45; pointer-events: none; }
+.btn-white { --bg: var(--white); --ink: var(--black); }
+.btn-black { --bg: var(--black); --ink: var(--white); }
+.btn-line { --bg: transparent; --ink: currentColor; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+
+.link {
+  display: inline-block; padding: 0.6rem 0; color: inherit; background: none;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.28em;
+  transition: text-underline-offset 0.25s var(--ease);
+}
+@media (hover: hover) { .link:hover { text-underline-offset: 0.42em; } }
+
+.wrap { width: 100%; max-width: 100rem; margin-inline: auto; padding-inline: var(--gutter); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}

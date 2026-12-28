@@ -1,0 +1,64 @@
+import './styles/base.css'
+import './styles/nav.css'
+import './styles/act.css'
+import './styles/page.css'
+import './styles/finale.css'
+import './styles/book.css'
+import './styles/plain.css'
+import { calm, gsap, ScrollTrigger } from './app.js'
+import { turns } from './lib/turn.js'
+import { spreads } from './lib/spread.js'
+import { forget } from './lib/fit.js'
+import { keepPlace } from './lib/place.js'
+import { nav } from './sections/nav.js'
+import { act } from './sections/act.js'
+import { opening } from './sections/opening.js'
+import { touchScene } from './sections/touch.js'
+import { shows } from './sections/shows.js'
+import { bill } from './sections/bill.js'
+import { faces } from './sections/faces.js'
+import { about } from './sections/about.js'
+import { connections } from './sections/connections.js'
+import { gag } from './sections/gag.js'
+import { finale } from './sections/finale.js'
+import { book } from './sections/book.js'
+import { keeper } from './sections/keeper.js'
+
+// A script that arrives very late still gets its show.
+const page = document.documentElement
+page.classList.add('js')
+
+const fonts = document.fonts.load("900 100px 'Science Gothic'", 'CAESAR').catch(() => {})
+const him = document.querySelector('.him img')
+const portrait = him.complete ? Promise.resolve() : new Promise((r) => { him.onload = him.onerror = r })
+
+const header = nav()
+const first = act()
+touchScene()
+turns()
+shows()
+const poster = bill()
+const crowd = faces()
+about()
+const web = connections()
+gag()
+const last = finale()
+book()
+spreads()
+const photo = keeper(last)
+keepPlace()
+document.querySelector('[data-year]').textContent = new Date().getFullYear()
+page.dataset.ready = ''
+
+// Sections that measure themselves, from the top of the page down.
+const measure = () => { poster.layout(); crowd.layout(); web.layout(); last.layout(); ScrollTrigger.refresh(); header.read(); photo.read() }
+const ready = Promise.all([fonts, portrait]).then(() => { first.layout() })
+opening(ready, (instant) => first.open(instant)).then(measure)
+// Lines are fitted to the letter, so measure again whenever the typeface turns up.
+const again = () => { forget(); first.layout(); measure() }
+document.fonts.ready.then(again)
+document.fonts.addEventListener?.('loadingdone', again)
+let timer
+addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(measure, 120) })
+
+if (import.meta.env.DEV) Object.assign(window, { gsap, first, last, calm })

@@ -1,0 +1,530 @@
+// The first act. One sticky stage, three moments:
+//   hero   Caesar in the follow spot with the deck in the air. The cards land on him, cover him,
+//          fall, and only a photograph is left hanging in the light
+//   pick   the heap sweeps up into a fan
+//   film   cards come back, lock edge to edge, turn over, and are his film
+// Scrolling moves between them. Taking and signing a card runs on its own clock and never holds the page.
+import { $, $$, calm, clamp, goTo, gsap, hold, lerp, onScreen, phone, say, smooth, span, touch } from '../app.js'
+import { Deck, hasWebGL } from '../stage/deck.js'
+import { FlatDeck } from '../stage/flat.js'
+import { cardInfo } from '../lib/cards.js'
+import { inkImage, trick } from '../lib/trick.js'
+import { Ink } from '../lib/ink.js'
+import { baseline, Line } from '../lib/fit.js'
+
+// Where things happen, in screens of scroll.
+export const AT = { fan: 1.32, film: 2.1 }
+// The scroll lands the cards on him up to three quarters. From there it happens by itself: they
+// cover him, he is gone, they fall. The page can never come to rest on the cover.
+const GO = 0.4
+let left = false
+const story = (y) => {
+  left = y > GO || (left && y > GO - 0.07)
+  return left ? 2 + span(y, 1.06, AT.fan) : 0.76 * span(y, 0.05, GO)
+}
+
+export function act() {
+  const root = $('#top')
+  const stage = $('.stage', root)
+  const el = {
+    disc: $('.disc', stage), dark: $('.stage-dark', stage), him: $('.him', stage), img: $('.him img', stage),
+    name: $('.name-line', stage), front: $('.deck-front', stage), back: $('.deck-back', stage),
+    hit: $('.fan-hit', stage), pad: $('.pad', stage), hint: $('.hint', stage),
+    film: $('.film', stage), video: $('.film video', stage), sound: $('[data-sound]', stage),
+    plant: $('.plant', stage), print: $('.plant img', stage), cue: $('.cue-light', stage),
+  }
+  const letters = $$('span', el.name)
+  const word = $('.nav-word')
+  const wordLetters = $$('span', word)
+
+  const small = Math.min(innerWidth, innerHeight) < 700
+  const gl = hasWebGL()
+  const deck = gl ? new Deck({ front: el.front, back: el.back, small, calm }) : new FlatDeck({ stage, front: el.front })
+  if (trick.face != null) { deck.remember(trick.face); deck.turnT = 9 }
+
+  // idle: nothing taken. held, sign: a card in the hand. bury: shuffling. burst: the deck
+  // flies apart. done: an empty stage. back: the visitor returns and their card is missing.
+  let phase = 'idle'
+  let zone = 'hero'
+  let y = 0
+  let opened = 0                // 0 to 1 while the name spreads out in the opening
+  let flood = 0                 // 0 to 1 as the spotlight widens to fill the stage
+  let geo = {}
+  let rested = { y: -1, at: 0 }  // since when the page has been standing still
+  const setPhase = (p) => { phase = p; stage.dataset.phase = p; rested.at = performance.now() }
+  const setZone = (z) => { zone = z; stage.dataset.zone = z }
+  setPhase(trick.card ? 'back' : 'idle')
+  setZone('hero')
+
+  // ---------- the name, set to the exact width of the stage ----------
+  const wordmark = new Line(letters)
+  const line = $('[data-idle]', stage)
+  let idle
+  const offs = letters.map(() => 0)
+  const pull = letters.map(() => 0)
+  const ptr = { x: -1, on: false }
+
+  function layout() {
+    const w = stage.clientWidth, h = stage.clientHeight
+    if (!w || !h) return
+    const mobile = phone()
+    const pad = mobile ? 14 : Math.max(20, w * 0.022)
+    wordmark.measure()
+    const size = wordmark.size(w - pad * 2, h * (mobile || h < 480 ? 0.3 : 0.42))
+    el.name.style.fontSize = `${size}px`
+    const base = baseline(el.name)
+    const copy = $('.hero-copy', stage)
+    const floor = mobile ? copy.offsetHeight + 34 : h * 0.036
+    const disc = parseFloat(getComputedStyle(el.disc).width) / 2
+    const box = el.img.getBoundingClientRect(), s = stage.getBoundingClientRect()
+    deck.body = box.height ? { x: (w - box.width) / 2, y: box.top - s.top, w: box.width, h: box.height } : null
+    geo = {
+      w, h, pad, size, mobile, disc,
+      nameY: h - floor - base * size,
+      discY: el.disc.offsetTop + el.disc.offsetHeight / 2, pickY: h * 0.495,
+      eyesY: box.height ? box.top - s.top + box.height * 0.2315 : h * 0.31,
+      reach: Math.hypot(w, h) * 0.72,
+    }
+    // The photograph hangs where he stood, then moves to its own place: from there the trick needs the room.
+    const pw = mobile ? Math.min(w * 0.5, h * 0.255) : Math.min(disc * 0.84, h * 0.34)
+    geo.print = {
+      k: pw / el.print.offsetWidth,
+      x: w / 2 - el.plant.offsetLeft - el.print.offsetLeft - el.print.offsetWidth / 2,
+      y: h * (mobile ? 0.36 : 0.475) - el.plant.offsetTop - el.print.offsetTop - el.print.offsetHeight / 2,
+    }
+    deck.bar = $('.film-bar', stage).offsetHeight
+    deck.room = null
+    if (mobile) {
+      // Upright screens stack: photograph, words, fan. Then words, card, buttons.
+      const plant = $('.plant', stage), top = plant.offsetTop + plant.offsetHeight + 14
+      geo.pickY = top + disc
+      stage.style.setProperty('--pick-top', `${top}px`)
+      const words = $('.on-idle', stage), end = words.offsetTop + words.offsetHeight
+      const card = w * 0.235 / (63 / 88)
+      const y = Math.max(end + 16 + card * 0.56, end + (h - end) * 0.42)
+      deck.fanAt = h / 2 - y
+      $('.fan-hit', stage).style.top = `${y - card * 0.75}px`
+      deck.room = { top: $('.sign-say', stage).offsetTop + $('.sign-say', stage).offsetHeight + 14, bottom: $('.sign-do', stage).offsetTop - 16 }
+    } else $('.fan-hit', stage).style.top = ''
+    // Where the words are, so the flying cards can stay out of the way.
+    const at = stage.getBoundingClientRect()
+    deck.clear = [...$$('[data-clear-of]', stage)].filter((n) => n.offsetWidth).map((n) => { const b = n.getBoundingClientRect(); return { x: b.left - at.left, y: b.top - at.top, w: b.width, h: b.height } })
+    // On a wide screen cards may cross his name. On a phone the letters are too small for that.
+    if (mobile) deck.clear.push({ x: pad, y: h - floor - size * 0.72, w: w - pad * 2, h: size * 0.72 })
+    deck.resize()
+    const r = deck.filmRect()
+    Object.assign(el.film.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` })
+    placePad()
+    spread()
+    // The same letters at the same widths, small, wait in the header.
+    letters.forEach((l, i) => { wordLetters[i].style.fontStretch = l.style.fontStretch })
+    const ws = parseFloat(getComputedStyle(word).fontSize)
+    // On a phone the header only has room for the mark, so the name shrinks into that and is gone.
+    const wr = (wordIn() ? word : $('.nav-home svg')).getBoundingClientRect()
+    geo.word = { x: wr.left, y: wr.top, k: (wordIn() ? ws : 9) / size, fade: !wordIn() }
+    paint(true)
+  }
+
+  const wordIn = () => word.offsetWidth > 0
+
+  function spread() {
+    if (!geo.w) return
+    const full = geo.w - geo.pad * 2
+    const min = wordmark.total(50) * geo.size
+    wordmark.set(lerp(Math.min(min, full), full, opened), geo.size, offs)
+    geo.nameW = lerp(Math.min(min, full), full, opened)
+  }
+
+  // Letters nearest the pointer open up and the others make room.
+  function ripple() {
+    if (!ptr.on && offs.every((o) => Math.abs(o) < 0.2)) return false
+    let live = false
+    const full = geo.w - geo.pad * 2
+    for (let i = 0; i < letters.length; i++) {
+      const c = geo.pad + (full * (i + 0.5)) / letters.length
+      const d = (ptr.x - c) / (full / letters.length)
+      pull[i] = ptr.on && zone === 'hero' && y < 0.08 ? 46 * Math.exp(-d * d * 0.9) - 9 : 0
+      const next = lerp(offs[i], pull[i], 0.12)
+      if (Math.abs(next - offs[i]) > 0.05) live = true
+      offs[i] = next
+    }
+    return live
+  }
+
+  // ---------- one frame ----------
+  let last = {}
+  function paint(force) {
+    const { w, h } = geo
+    if (!w) return
+    const vh = stage.clientHeight
+    if (!vh) return              // a hidden or zero-size window: nothing to measure against
+    y = clamp((scrollY - root.offsetTop) / vh, 0, 4)
+
+    if (ripple()) spread()
+    const gone = y > 0.045
+    if (gone !== last.gone) { stage.toggleAttribute('data-gone', gone); dock(gone, last.gone !== undefined); last.gone = gone }
+
+    // Name: from the full stage up into the header.
+    const k = smooth(span(y, 0.03, 0.46))
+    const x0 = (w - geo.nameW) / 2
+    const s = lerp(1, geo.word.k, k)
+    el.name.style.transform = `translate(${lerp(x0, geo.word.x, k)}px, ${lerp(geo.nameY, geo.word.y, k)}px) scale(${s})`
+    if (geo.word.fade) el.name.style.opacity = 1 - span(k, 0.82, 1)
+    const home = k >= 1
+    if (home !== last.home || force) { el.name.style.visibility = home ? 'hidden' : ''; document.documentElement.classList.toggle('name-home', home); last.home = home }
+
+    // The deck covers him, he is gone, and the photograph hangs in his place.
+    if (calm) deck.jump(y < 0.55 ? 0 : 3)
+    else deck.goal = story(y)
+    const s3 = deck.story
+    const beat = s3 < 1.7 ? 0 : s3 < 1.99 || (y < 0.76 && s3 < 2.01) ? 1 : s3 < 2.1 ? 2 : 3
+    if (beat !== last.beat) { stage.dataset.beat = beat; last.beat = beat }
+    if (deck.here !== last.here) { stage.toggleAttribute('data-here', deck.here); last.here = deck.here }
+    // Whoever stops here should not wonder whether that was all.
+    const now = performance.now()
+    if (Math.abs(y - rested.y) > 0.004) rested = { y, at: now }
+    const patience = zone === 'film' ? (cut === 'whole' ? Infinity : 5000) : zone === 'pick' ? (phase === 'done' ? 4500 : Infinity) : beat === 1 || beat === 2 ? 2400 : Infinity
+    const wait = now - rested.at > patience
+    if (wait !== last.wait) { stage.toggleAttribute('data-wait', wait); if (wait) el.cue.setAttribute('href', zone === 'pick' ? '#film' : '#pick'); last.wait = wait }
+    const q = smooth(span(s3, 2.04, 2.7))
+    if (q !== last.q || force) {
+      last.q = q
+      const p = geo.print
+      el.print.style.translate = q >= 1 ? '' : `${(p.x * (1 - q)).toFixed(1)}px ${(p.y * (1 - q)).toFixed(1)}px`
+      el.print.style.scale = q >= 1 ? '' : lerp(p.k, 1, q).toFixed(4)
+      el.print.style.rotate = q >= 1 ? '' : `${lerp(2, -4, q).toFixed(2)}deg`
+    }
+    // While a card is in the visitor's hand the light floods the whole stage.
+    const wide = zone === 'pick' && (phase === 'held' || phase === 'sign') ? 1 : 0
+    flood = calm ? wide : lerp(flood, wide, 0.11)
+    if (Math.abs(flood - wide) < 0.002) flood = wide
+    let r = geo.disc
+    let cy = lerp(geo.discY, geo.pickY, smooth(clamp(s3 - 2)))
+    if (deck.flat) {
+      // Without the 3D deck the light closes on him instead, and opens on an empty stage.
+      const shut = 1 - Math.pow(1 - clamp(s3), 1.5)
+      const rHim = lerp(geo.reach, 0, Math.pow(shut, 0.72))
+      if (s3 < 1) cy = lerp(geo.discY, geo.eyesY, smooth(clamp(s3 * 1.25)))
+      r = s3 < 1 ? Math.min(geo.disc, rHim) : geo.disc * smooth(clamp(s3 - 1))
+      el.him.style.clipPath = s3 > 0 ? `circle(${rHim.toFixed(1)}px at 50% ${cy.toFixed(1)}px)` : ''
+    }
+    r = lerp(r, geo.reach * 1.06, flood)
+    const tone = flood > 0.72 ? 'black' : 'white'
+    if (tone !== stage.dataset.nav) { stage.dataset.nav = tone; dispatchEvent(new Event('tone')) }
+    el.disc.style.transform = `translate(${-ptrX() * 10}px, ${cy - geo.discY}px) scale(${Math.max(0.0001, r / geo.disc)})`
+    // He stands still while the cards look for their place on him.
+    el.img.style.setProperty('--px', `${ptrX() * 9 * (1 - clamp(s3 * 4))}px`)
+
+    if (deck.reach >= 0.98 && zone === 'pick') deck.turnOver()
+    const z = y >= AT.film ? 'film' : y >= (calm ? 0.55 : AT.fan - 0.14) && (s3 > 2.45 || zone === 'pick') ? 'pick' : 'hero'
+    if (z !== zone) change(z)
+    const blue = zone !== 'film' && tone === 'white'
+    if (blue !== last.blue) { document.documentElement.classList.toggle('on-blue', blue); last.blue = blue }
+  }
+  const ptrX = () => (deck.pointer ? deck.pointer.x : 0)
+
+  // One booking button. It starts on the poster and flies up into the header as the page moves.
+  const book = $('.nav-book')
+  function dock(on, move) {
+    document.documentElement.classList.toggle('is-docked', on)
+    gsap.killTweensOf(book)
+    gsap.set(book, { clearProps: 'transform' })
+    if (!on || !move || calm) return
+    const from = $$('.hero-do .btn', stage).find((n) => n.offsetWidth)
+    if (!from) return
+    const a = from.getBoundingClientRect(), b = book.getBoundingClientRect()
+    gsap.fromTo(book, { x: a.left + a.width / 2 - b.left - b.width / 2, y: a.top + a.height / 2 - b.top - b.height / 2, scale: a.height / b.height }, { x: 0, y: 0, scale: 1, duration: 0.6, ease: 'power3.inOut', clearProps: 'transform' })
+  }
+
+  function change(z) {
+    const from = zone
+    setZone(z)
+    if (z === 'film') {
+      deck.jump(3)
+      if (phase === 'held' || phase === 'sign') keep()
+      deck.dropHeld()
+      if (trick.card) trick.set({ planted: true })
+      setPhase(trick.card ? 'back' : 'idle')
+      deck.setMode('wall')
+      play()
+    } else if (from === 'film') {
+      el.film.classList.remove('is-on')
+      clearTimeout(roll)
+      el.video.pause()
+      deck.start()
+      deck.setMode('scroll')
+    } else if (z === 'hero' && phase !== 'idle' && phase !== 'back') {
+      // Scrolled away in the middle of the trick: the card counts as returned.
+      if (phase === 'held' || phase === 'sign') keep()
+      deck.dropHeld()
+      if (trick.card) trick.set({ planted: true })
+      deck.setMode('scroll')
+      setPhase('back')
+    }
+    if (z === 'pick') { words(); setTimeout(() => { if (zone === 'pick') loadFilm() }, 400) }
+    clearTimeout(idle)
+    if (z === 'pick' && phase === 'idle') idle = setTimeout(() => { line.textContent = touch ? 'Slide along the fan. Let go to take one.' : 'Take your time.' }, 8000)
+  }
+
+  // ---------- the pick ----------
+  let pen = null
+  const info = () => cardInfo(deck.chosen.face)
+
+  // What he says depends on what has happened so far.
+  const note = $('[data-sign-note]', stage)
+  const line2 = $('[data-bury]', stage)
+  function words() {
+    const [h, p, again] = trick.solved
+      ? ['Back again?', 'You know how it ends. Don’t tell anyone.', 'Let someone else try']
+      : ['Still looking.', 'It’s not up here. I checked.', 'Start again with another card']
+    $('[data-back-h]', stage).textContent = h
+    $('[data-back-p]', stage).textContent = p
+    $('[data-again]', stage).textContent = again
+  }
+  let swaps = 0
+
+  function take(slot) {
+    if (phase !== 'idle' || zone !== 'pick') return
+    const face = deck.take(slot)
+    if (face == null) return
+    clearTimeout(idle)
+    setPhase('held')
+    note.textContent = swaps ? 'Good. Now nobody can say I made you take it. Sign it, so there’s only one like it.' : 'Sign it, so there’s only one like it. A scribble will do. It isn’t binding.'
+    // Only a screen reader hears the name. He never asks for it.
+    say(`You are holding ${info().spoken}. Only you can hear this. Sign it if you like, then give it back.`)
+  }
+
+  function placePad() {
+    const r = deck.heldRect()
+    for (const n of [el.pad, el.hint]) Object.assign(n.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` })
+  }
+
+  function sign() {
+    if (phase !== 'held') return
+    setPhase('sign')
+    deck.still = true
+    el.pad.width = small ? 640 : 820
+    el.pad.height = Math.round(el.pad.width / (63 / 88))
+    pen?.destroy()
+    pen = new Ink(el.pad, { onStart: () => { stage.dataset.inked = '' } })
+    delete stage.dataset.inked
+    if (touch === false) $('[data-give]', stage).focus({ preventScroll: true })
+  }
+
+  const keep = () => trick.set({ face: deck.chosen.face, ink: pen?.toData() ?? null })
+
+  async function give() {
+    if (phase !== 'sign') return
+    keep()
+    line2.textContent = trick.signed ? 'Somewhere in here is a card with your name on it.' : 'Somewhere in here is your card.'
+    setPhase('bury')
+    const ink = await inkImage()
+    deck.paintFace(trick.face, ink)
+    deck.putBack()
+    pen?.destroy()
+    pen = null
+    say(line2.textContent)
+    rest(line2)
+  }
+
+  // The button they pressed is gone, so someone on a keyboard is put where the trick goes on.
+  const idleFocus = () => { const a = document.activeElement; return !a || a === document.body || stage.contains(a) }
+  const rest = (node) => { if (idleFocus()) { node.tabIndex = -1; node.focus({ preventScroll: true }) } }
+
+  // A change of mind. A real magician offers it, because it proves the choice was free.
+  function swap() {
+    if (phase !== 'sign') return
+    pen?.destroy()
+    pen = null
+    swaps++
+    delete stage.dataset.inked
+    deck.swap()
+    setPhase('idle')
+    el.hit.focus({ preventScroll: true })
+  }
+
+  function again() {
+    swaps = 0
+    trick.clear()
+    deck.reset()
+    deck.setMode('scroll')
+    setPhase('idle')
+    delete stage.dataset.inked
+    el.hit.focus({ preventScroll: true })
+  }
+
+  deck.on('ready', sign)
+  // Everyone is watching the cards fly. This is when theirs takes its place in the photograph.
+  deck.on('burst', () => { setPhase('burst'); trick.set({ planted: true }) })
+  deck.on('mode', (m) => {
+    if (m !== 'done') return
+    setPhase('done')
+    rest($('.on-done h2', stage))
+    say('The whole deck is gone. I’ll find your card before you reach the end of this page.')
+    carryOn()
+  })
+
+  // Then the show goes on by itself. The full stop drops out of the sentence and the page goes
+  // after it. A touch, a key or a turn of the wheel, at any moment, and the page is theirs again.
+  const stop = $('.stop', stage)
+  function carryOn() {
+    gsap.set(stop, { clearProps: 'all' })
+    if (calm) { rested.at = -1e5; return }
+    const hands = ['wheel', 'touchstart', 'pointerdown', 'keydown']
+    const fall = geo.h - (stop.getBoundingClientRect().top - stage.getBoundingClientRect().top) + 20
+    let gliding = false
+    const show = gsap.timeline({ delay: 3 })
+      .to(stop, { y: -geo.disc * 0.045, duration: 0.2, ease: 'power2.out' })
+      .to(stop, { y: fall, rotation: 50, duration: 0.72, ease: 'power2.in' })
+      .call(() => {
+        if (zone !== 'pick' || phase !== 'done' || document.hidden) return leave()
+        gliding = true
+        goTo($('#film'), { duration: 2.1, easing: (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2), done: free })
+      }, null, '-=0.16')
+    function free() { hands.forEach((h) => removeEventListener(h, leave)) }
+    function leave(e) {
+      free()
+      show.kill()
+      gsap.to(stop, { y: 0, rotation: 0, duration: 0.45, ease: 'back.out(1.4)' })
+      if (gliding && e?.type !== 'wheel') hold()       // the wheel already has a say of its own
+      rested.at = -1e5
+    }
+    hands.forEach((h) => addEventListener(h, leave, { passive: true }))
+  }
+
+  const local = (e) => { const s = stage.getBoundingClientRect(); return [e.clientX - s.left, e.clientY - s.top] }
+  const open = () => zone === 'pick' && phase === 'idle'
+  el.hit.addEventListener('pointermove', (e) => { if (open()) { deck.hover = deck.slotAt(...local(e)); el.hit.style.cursor = deck.hover < 0 ? 'default' : 'pointer' } })
+  el.hit.addEventListener('pointerleave', () => { if (open()) deck.hover = -1 })
+  el.hit.addEventListener('pointercancel', () => { deck.hover = -1 })
+  el.hit.addEventListener('click', (e) => { if (!open()) return; const s = deck.slotAt(...local(e)); if (s >= 0) take(s) })
+  // With a finger: slide along the fan, let go to take the card that sticks out. Up and down still scrolls.
+  let slide = null
+  el.hit.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && open()) { slide = { x: e.clientX, on: false }; deck.hover = deck.slotAt(...local(e)) } })
+  el.hit.addEventListener('pointermove', (e) => { if (slide && open()) { if (Math.abs(e.clientX - slide.x) > 9) slide.on = true; if (slide.on) deck.hover = deck.slotAt(...local(e), true) } })
+  el.hit.addEventListener('pointerup', () => { const s = slide; slide = null; if (s?.on && open() && deck.hover >= 0) take(deck.hover) })
+  el.hit.addEventListener('pointercancel', () => { slide = null })
+  // Arrow keys walk along the fan, Enter takes the card that sticks out.
+  let key = 25
+  const tell = () => { el.hit.setAttribute('aria-valuenow', key + 1); el.hit.setAttribute('aria-valuetext', `Card ${key + 1} of ${deck.N}, face down`) }
+  el.hit.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageUp: 8, PageDown: -8 }[e.key]
+    if (step) { e.preventDefault(); key = clamp(key + step, 0, deck.N - 1); deck.hover = key; tell() }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); take(deck.hover >= 0 ? deck.hover : key) }
+  })
+  el.hit.addEventListener('focus', () => { if (el.hit.matches(':focus-visible') && open()) { deck.hover = key; tell() } })
+  el.hit.addEventListener('blur', () => { deck.hover = -1 })
+  $$('[data-take]', stage).forEach((b) => b.addEventListener('click', () => take(Math.floor(6 + Math.random() * (deck.N - 12)))))
+  $$('[data-give]', stage).forEach((b) => b.addEventListener('click', give))
+  $('[data-swap]', stage).addEventListener('click', swap)
+  $$('[data-again]', stage).forEach((b) => b.addEventListener('click', again))
+  $$('[data-clear]', stage).forEach((b) => b.addEventListener('click', () => { pen?.clear(); delete stage.dataset.inked }))
+
+  // ---------- the film ----------
+  // By itself it plays a short silent loop: his guests, no words, and none of the flicker cuts of
+  // the full film, which are quicker than is safe for something nobody asked to see.
+  // The button plays the whole film with sound.
+  let filmReady = false
+  let cut = ''
+  let roll = 0
+  const files = () => {
+    const d = el.video.dataset
+    return phone() ? { src: d.loopPhone, poster: calm ? d.stillPhone : d.posterPhone } : { src: d.loop, poster: calm ? d.still : d.poster }
+  }
+  function cutTo(next) {
+    const v = el.video, whole = next === 'whole'
+    if (next === cut) return
+    cut = next
+    v.loop = !whole
+    if (whole) v.removeAttribute('poster')
+    else v.poster = files().poster
+    v.src = whole ? v.dataset.film : files().src
+    // On an upright screen the wide film is shown whole, not cropped.
+    el.film.classList.toggle('is-whole', whole && phone())
+  }
+  function loadFilm() {
+    if (cut) return
+    el.video.preload = calm ? 'none' : 'auto'
+    cutTo('loop')
+    if (!calm) el.video.load()
+  }
+  if (gl) {
+    const poster = new Image()
+    poster.onload = () => { if (!filmReady) deck.setFilm(poster) }
+    poster.src = files().poster
+  }
+  const start = () => el.video.play().catch(() => { /* autoplay refused: the poster stays and the button starts it */ })
+  function play() {
+    loadFilm()
+    clearTimeout(roll)
+    if (calm) return
+    if (cut === 'whole') { start(); return }
+    // The cards turn over on the round light the loop opens with. Then it runs.
+    el.video.currentTime = 0
+    roll = setTimeout(() => { if (zone === 'film' && visible) start() }, gl ? 1500 : 0)
+  }
+  // Back to the quiet loop, once the film is over or has been silenced.
+  function hush() {
+    el.video.muted = true
+    cutTo('loop')
+    if (calm) { el.video.load(); label() } else start()
+  }
+  el.video.addEventListener('playing', () => { if (gl && !filmReady) { filmReady = true; deck.setFilm(el.video) } })
+  deck.on('film', () => { if (zone === 'film') { el.film.classList.add('is-on'); setTimeout(() => { if (zone === 'film') deck.stop() }, 400) } })
+  el.sound.addEventListener('click', () => {
+    if (cut === 'whole' && !el.video.paused) { hush(); return }
+    clearTimeout(roll)
+    cutTo('whole')
+    el.video.muted = false
+    start()
+    label()
+  })
+  const label = () => { el.sound.textContent = cut === 'whole' && !el.video.paused ? 'Turn the sound off' : 'Play with sound' }
+  for (const e of ['play', 'pause', 'volumechange']) el.video.addEventListener(e, label)
+  el.video.addEventListener('ended', hush)
+
+  // ---------- run ----------
+  let visible = true
+  onScreen(root, (on) => {
+    visible = on
+    // The deck rests once the film has taken over, and only then.
+    if (on && !el.film.classList.contains('is-on')) deck.start()
+    if (!on) { deck.stop(); clearTimeout(roll); el.video.pause() } else if (zone === 'film' && !calm) el.film.classList.contains('is-on') ? start() : play()
+  })
+  gsap.ticker.add(() => { if (visible) paint() })
+  if (!touch) {
+    addEventListener('pointermove', (e) => {
+      if (deck.pointer) { deck.pointer.tx = (e.clientX / innerWidth) * 2 - 1; deck.pointer.ty = (e.clientY / innerHeight) * 2 - 1 }
+      ptr.x = e.clientX
+      ptr.on = !calm && e.clientY > innerHeight * 0.45
+    }, { passive: true })
+    document.documentElement.addEventListener('pointerleave', () => { ptr.on = false })
+  }
+  let rw = innerWidth, rh = innerHeight, timer
+  addEventListener('resize', () => {
+    // Phone browsers resize when the address bar hides. Only a real change matters.
+    if (touch && innerWidth === rw && Math.abs(innerHeight - rh) < 140) return
+    rw = innerWidth; rh = innerHeight
+    clearTimeout(timer)
+    timer = setTimeout(layout, 80)
+  })
+  trick.on(words)
+  words()
+  // With reduced motion the big sentences are skipped, so the caption says it all.
+  if (calm) $('.plant figcaption', stage).textContent = 'Taken before you got here. The card over my open palm is out of focus.'
+
+  return {
+    deck, layout,
+    /** Called by the opening once the light is on. */
+    open(instant) {
+      if (instant || calm) { opened = 1; spread(); if (zone !== 'film') deck.setMode('scroll'); paint(true); deck.jump(calm ? undefined : story(y)); deck.start(); paint(true); return }
+      deck.start()
+      deck.setMode('open')
+      setTimeout(() => { if (deck.mode === 'open') deck.setMode('scroll') }, 1500)
+      gsap.fromTo(letters, { yPercent: 130 }, { yPercent: 0, duration: 0.85, ease: 'expo.out', stagger: { each: 0.045, from: 'center' } })
+      gsap.to({ v: 0 }, { v: 1, duration: 1.15, delay: 0.12, ease: 'expo.inOut', onUpdate() { opened = this.targets()[0].v; spread() } })
+    },
+    get zone() { return zone },
+    get phase() { return phase },
+  }
+}

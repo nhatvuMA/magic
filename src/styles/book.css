@@ -1,0 +1,70 @@
+/* The enquiry. A white card on amber light. */
+.book { position: relative; z-index: 2; background: var(--amber); color: var(--black); --focus: var(--blue); --pt: clamp(6rem, 15vh, 9rem); padding-bottom: clamp(4rem, 12vh, 8rem); }
+.book-in { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(2rem, 5vw, 5.5rem); align-items: start; }
+.book-say { position: sticky; top: calc(var(--bar) + 3vh); }
+.book-say .head { font-size: clamp(2.75rem, 1.2rem + 3.5vw, 5.25rem); font-stretch: 60%; line-height: 0.88; }
+.book-say .lead { margin-top: 1.2rem; max-width: 32ch; font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.625rem); }
+.book-card { display: flex; align-items: end; gap: 1.4rem; margin-top: clamp(1.5rem, 4.5vh, 3rem); }
+.book-card canvas { width: clamp(7.5rem, 24vh, 13rem); height: auto; flex: none; rotate: -5deg; border-radius: 5.2% / 3.72%; box-shadow: 0 14px 30px rgb(90 40 0 / 0.32); }
+.book-card p { max-width: 21ch; padding-bottom: 0.4rem; }
+
+.form { background: var(--white); border-radius: 1.6rem; padding: clamp(1.4rem, 3.4vw, 3.25rem); display: grid; gap: 1.6rem; }
+.form-need { font-weight: 520; text-wrap: balance; }
+.form legend, .field label { font-weight: 640; margin-bottom: 0.65rem; display: block; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chips legend { float: left; width: 100%; }
+.chips label { position: relative; cursor: pointer; }
+.chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chips input + span { display: inline-flex; align-items: center; min-height: 2.85rem; padding: 0.5rem 1.15rem; border: 2px solid var(--black); border-radius: 99px; transition: background-color 0.2s, color 0.2s, font-stretch 0.4s var(--ease); }
+@media (hover: hover) { .chips label:hover input:not(:checked) + span { background: #ffe6cb; } }
+.chips input:checked + span { background: var(--black); color: var(--white); font-stretch: 88%; }
+.chips input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 3px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 1.25rem; align-items: start; }
+.row-date { grid-template-columns: 1.5fr 1fr; }
+.field { position: relative; min-width: 0; }
+.field input, .field textarea { display: block; width: 100%; min-height: 3.35rem; padding: 0.6rem 1.05rem; border: 2px solid var(--black); border-radius: 0.85rem; background: var(--white); color: var(--black); }
+.field textarea { resize: vertical; min-height: 6.5rem; padding-block: 0.85rem; line-height: 1.4; }
+.field ::placeholder { color: #5e5e5e; opacity: 1; }
+.field input:focus, .field textarea:focus { outline: 3px solid var(--focus); outline-offset: 1px; border-radius: 0.85rem; }
+.field [aria-invalid] { border-color: var(--red); }
+.err { color: #b00a17; font-size: 1rem; line-height: 1.35; }
+.err:not(:empty) { margin-top: 0.45rem; }
+.date-box { position: relative; }
+.date-box input { padding-right: 3.6rem; }
+.date-box button { position: absolute; right: 0.3rem; top: 50%; width: 2.85rem; height: 2.85rem; margin-top: -1.425rem; display: grid; place-items: center; border-radius: 0.65rem; }
+.date-box svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.form-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.5rem; }
+.form-end .small a { display: inline-block; padding: 0.3rem 0; }
+.form-word { border-top: 2px solid; padding-top: 1.2rem; }
+.form-word blockquote { font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.625rem); max-width: 26ch; }
+.form-word figcaption { margin-top: 0.4rem; }
+.form.is-done > :not(.after) { display: none; }
+.after { outline: none; }
+.after h3 { font-size: clamp(2.5rem, 1.4rem + 3.4vw, 4.75rem); font-stretch: 60%; }
+.after p { margin-top: 1rem; }
+.after pre { margin-top: 1.2rem; padding: 1.1rem 1.25rem; background: #f1f1f1; border-radius: 0.85rem; font: inherit; font-size: 1.0625rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.after .acts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; }
+
+/* The calendar. */
+.cal { position: absolute; left: 0; top: calc(100% + 0.6rem); z-index: 6; width: 21.5rem; max-width: calc(100vw - 2 * var(--gutter)); padding: 1rem; background: var(--black); color: var(--white); --focus: var(--amber); border-radius: 1.1rem; box-shadow: 0 18px 44px rgb(0 0 0 / 0.35); }
+.cal-head { display: flex; align-items: center; justify-content: space-between; }
+.cal-title { font-weight: 700; }
+.cal-nav { width: 2.85rem; height: 2.85rem; display: grid; place-items: center; border-radius: 50%; }
+.cal-nav svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cal-nav[disabled] { opacity: 0.3; pointer-events: none; }
+.cal-grid { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 0.35rem; font-size: 1.0625rem; }
+.cal-grid th { font-weight: 500; font-size: 0.9375rem; padding: 0.35rem 0; color: #c9c9c9; }
+.cal-grid td { padding: 0; text-align: center; }
+.cal-grid button { width: 100%; height: 2.75rem; border-radius: 0.6rem; }
+.cal-grid button[disabled] { color: #6d6d6d; pointer-events: none; }
+.cal-grid .is-today { box-shadow: inset 0 0 0 2px var(--white); }
+.cal-grid .is-picked { background: var(--amber); color: var(--black); font-weight: 700; }
+@media (hover: hover) { .cal-grid button:hover, .cal-nav:hover { background: #333; } .cal-grid .is-picked:hover { background: var(--amber); } }
+
+@media (max-width: 59.99rem) {
+  .book-in { grid-template-columns: 1fr; }
+  .book-say { position: static; }
+  .book-say .lead { max-width: 40ch; }
+  .form { margin-inline: calc(var(--gutter) * -0.45); }
+}
+@media (max-width: 32rem) { .row, .row-date { grid-template-columns: 1fr; } .form-end .btn { width: 100%; } }

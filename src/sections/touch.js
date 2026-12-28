@@ -1,0 +1,36 @@
+// "You don't just watch the magic." The light opens on two fingertips meeting. Then the
+// spark between them becomes the light that fills the next chapter.
+import { $, calm, clamp, gsap, lerp, onScreen, smooth, span } from '../app.js'
+
+export function touchScene() {
+  const root = $('.touch')
+  const stage = $('.touch-stage', root)
+  const pic = $('.touch-pic', root)
+  const light = $('.touch-light', root)
+  const line = $('.touch-say', root)
+  if (calm) return
+  let seen = false
+  onScreen(root, (on) => { seen = on }, '10% 0px')
+
+  let geo = {}
+  const layout = () => {
+    const w = stage.clientWidth, h = stage.clientHeight
+    const x = light.offsetLeft + 50, y = light.offsetTop + 50
+    geo = { w, h, x, y, reach: Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 10 }
+  }
+  layout()
+  addEventListener('resize', layout)
+
+  gsap.ticker.add(() => {
+    if (!seen) return
+    const y = (scrollY - root.offsetTop) / geo.h
+    const open = smooth(span(y, -0.62, 0.02))
+    pic.style.clipPath = open >= 1 ? '' : `circle(${lerp(geo.h * 0.03, geo.reach, open * open).toFixed(1)}px at ${geo.x}px ${geo.y}px)`
+    const say = span(y, -0.18, 0.12)
+    line.style.clipPath = say >= 1 ? '' : `inset(-10% ${((1 - smooth(say)) * 100).toFixed(1)}% -20% 0)`
+    const flood = span(y, 0.34, 0.7)
+    light.style.transform = `scale(${((geo.reach / 50) * Math.pow(flood, 2.1)).toFixed(3)})`
+    const tone = flood > 0.72 ? 'black' : 'white'
+    if (tone !== root.dataset.nav) { root.dataset.nav = tone; dispatchEvent(new Event('tone')) }
+  })
+}
