@@ -6,7 +6,8 @@
 .fin-cam img { position: absolute; max-width: none; will-change: transform; }
 .fin-photo { inset: 0; width: 100%; height: 100%; }
 /* The card is in the photograph: in front of him, behind his thumb. */
-.fin-card { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.fin-card { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; opacity: 0; transition: opacity 0.4s; }
+.fin[data-printed] .fin-card { opacity: 1; }
 .fin-card canvas { position: absolute; max-width: none; will-change: opacity; }
 .fin-hand { left: 44%; top: 70.6667%; width: 32%; height: 18%; pointer-events: none; }
 
@@ -26,7 +27,7 @@
 .fin:not([data-picked]) [data-keep], .fin[data-picked] [data-repick] { display: none; }
 
 .fin[data-tall] .fin-look { translate: none; max-width: none; }
-.fin[data-tall] .fin-end h2 { max-width: none; }
+.fin[data-tall] .fin-end h2 { width: max-content; max-width: none; white-space: nowrap; }
 .fin[data-tall] .fin-end p { font-size: clamp(1.0625rem, 0.72rem + 1.5vw, var(--t-lead)); }
 .fin[data-tall] .fin-end h2 + p { margin-top: 0.55em; }
 .fin[data-tall] .fin-end .acts { font-size: var(--t-body); margin-top: 0; }

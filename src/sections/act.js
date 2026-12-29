@@ -297,7 +297,7 @@ export function act() {
   const line2 = $('[data-bury]', stage)
   function words() {
     const [h, p] = trick.solved
-      ? ['Once more?', 'This time, hand it to someone else.']
+      ? ['Once more?', 'This time, let someone else pick.']
       : ['Not here.', 'I’ll find it further down.']
     $('[data-back-h]', stage).textContent = h
     $('[data-back-p]', stage).textContent = p

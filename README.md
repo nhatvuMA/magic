@@ -35,6 +35,7 @@ Vercel recognizes the project (Vite) and needs no settings. `vercel.json` does t
 | `src/stage/deck.js` | The 3D deck. `flat.js` replaces it where WebGL is missing |
 | `src/lib/cards.js` | Draws every card, front and back |
 | `src/lib/photo.js` | The photograph: light, lens and grain |
+| `src/lib/darkroom.js`, `develop.js` | Makes those pictures in the background, so the page never has to wait for them |
 | `src/lib/send.js`, `asked.js` | Both forms, and how an enquiry is worded |
 | `src/lib/place.js` | Keeps the visitor's place when a phone is turned |
 | `src/styles/base.css` | Colors, type sizes and buttons |

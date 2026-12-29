@@ -13,6 +13,8 @@ export function book() {
   form.noValidate = true
   const box = $('.book-card', root)
   const canvas = $('canvas', box)
+  const note = $('.small', box)
+  const after = $('.after', form)
 
   // ---------- their card ----------
   async function card() {
@@ -27,16 +29,11 @@ export function book() {
     if (ink) x.drawImage(ink, 0, 0, canvas.width, canvas.height)
     canvas.setAttribute('aria-label', `Your card, ${trick.card.spoken}${trick.signed ? ', signed' : ''}`)
     const name = trick.card.spoken
-    $('p', box).textContent = `I’ll add ${name} to your message.`
-  }
-  // Whoever has seen the finale is thinking it. He says it first.
-  function blame() {
-    $('[data-blame]', root).hidden = !trick.solved
-    root.toggleAttribute('data-solved', trick.solved)
+    note.textContent = `I’ll add ${name} to your message.`
+    $('[data-owed]', after)?.remove()
   }
   card()
-  blame()
-  trick.on(() => { card(); blame() })
+  trick.on(card)
 
   // ---------- arriving from "Ask about the show" ----------
   document.addEventListener('click', (e) => {
@@ -67,9 +64,8 @@ export function book() {
   }
 
   // ---------- sending ----------
-  const after = $('.after', form)
   const button = $('button[type="submit"]', form)
-  const again = () => { form.classList.remove('is-done'); after.hidden = true; button.focus({ preventScroll: true }) }
+  const again = () => { form.classList.remove('is-done'); after.hidden = true; note.hidden = false; button.focus({ preventScroll: true }) }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
@@ -102,7 +98,8 @@ export function book() {
         $('[data-back]', after).addEventListener('click', again)
       }
       // Whoever books first still gets the end of the trick.
-      if (trick.card && !trick.solved) after.insertAdjacentHTML('beforeend', '<p>Now, about your card. <a href="#card">Show me</a></p>')
+      if (trick.card && !trick.solved) after.insertAdjacentHTML('beforeend', '<p data-owed>Now, about your card. <a href="#card">Show me</a></p>')
+      note.hidden = true      // it is written, so nothing can be added any more
       form.classList.add('is-done')
       after.hidden = false
       after.focus({ preventScroll: true })

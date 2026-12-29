@@ -9,14 +9,15 @@ import { $, calm, clamp, gsap, handheld, lerp, near, onScreen, say, smooth, span
 import { mixQuad, quadMatrix } from '../lib/quad.js'
 import { drawFace } from '../lib/cards.js'
 import { inkImage, trick } from '../lib/trick.js'
-import { drawPhoto, FLOAT, PHOTO, PRINT, printCard, REST, soften } from '../lib/photo.js'
+import { FLOAT, PHOTO, PRINT, REST } from '../lib/photo.js'
+import { developCard, developLarge } from '../lib/develop.js'
 
 const PW = PHOTO.w, PH = PHOTO.h
 // Heights in the photograph, and the middle of the card.
-const HAIR = 195, BROWS = 620, FINGERS = 2560, MID = [1212, 2040]
+const HAIR = 195, FINGERS = 2560, MID = [1212, 2040]
 const CARD_W = 353
 // Seconds on the stage's own clock: the card turns, is sharp, he names it, says the rest.
-const TURN = 1.8, SHARP = 3.2, NAME = 3.9, REST_OF_IT = 4.5, END = 5.4
+const TURN = 1.8, SHARP = 3.2, NAME = 4.6, REST_OF_IT = 5.3, END = 6.2
 // The card in steps from out of focus to sharp, in photograph pixels.
 const STEPS = [30, 19, 12, 7.5]
 
@@ -54,14 +55,14 @@ export function finale() {
       Object.assign(el.end.style, { left: `${from}px`, bottom: `${h - words.y - 2346 * k}px`, fontSize: `${size}px` })
       Object.assign(el.look.style, { left: `${from}px`, bottom: '', top: `${words.y + MID[1] * k}px` })
     } else {
-      // He fills the width, and the words stand below his hand. On a phone his hair goes behind
-      // the header, so the card can be larger.
-      const small = w < 600, foot = Math.max(20, h * 0.03)
-      el.end.style.fontSize = `${clamp(Math.min((w - gutter * 2) / 7.15, h * 0.066), 28, 96)}px`
+      // He fills the width, and the words stand below his hand. The name of the card takes one line,
+      // so the photograph gets the height.
+      const small = w < 600, foot = Math.max(20, h * 0.03), size = parseFloat(getComputedStyle(el.name).fontSize) || 1
+      el.end.style.fontSize = `${clamp(Math.min(((w - gutter * 2) * size) / (el.name.offsetWidth || 1), h * 0.066), 20, 96)}px`
       Object.assign(el.end.style, { left: '', bottom: `${foot}px` })
       Object.assign(el.look.style, { left: '', top: '', bottom: `${foot}px` })
       const fit = (low, most) => {
-        const k = small ? Math.min((w * most) / PW, (low - bar - 8) / (FINGERS - BROWS)) : (low - bar + 6) / (FINGERS - HAIR)
+        const k = Math.min(small ? (w * most) / PW : 9, (low - bar + 6) / (FINGERS - HAIR))
         return place(k, FINGERS, low, PW * k > w ? clamp(w / 2 - 1230 * k, w - PW * k, 0) : w / 2 - 1080 * k)
       }
       words = fit(h - foot - el.end.offsetHeight - 10, 1.2)
@@ -77,8 +78,7 @@ export function finale() {
 
   // ---------- the card ----------
   const flat = Object.assign(document.createElement('canvas'), { width: 820, height: 1145 })
-  let print = null           // as the camera saw it
-  let looks = []             // from out of focus to sharp
+  let looks = []             // as the camera saw it, from out of focus to sharp
   async function paint() {
     const c = flat, x = c.getContext('2d')
     let ink = null
@@ -107,15 +107,13 @@ export function finale() {
     // He names it. The two halves never break apart in the middle.
     el.name.textContent = trick.card ? `${trick.card.spoken.replace(/^t/, 'T').replace(/ of /, ' of\u00a0')}.` : ''
     root.toggleAttribute('data-picked', !!trick.card)
-    print = await printCard(c, ink)
-    const steps = []
-    for (const r of STEPS) steps.push(await soften(print, r))
-    looks = [...steps, { canvas: print, margin: PRINT.pad / PRINT.w }]
+    looks = await developCard(c, ink, STEPS)
     // The sharper one always lies below the softer one and shows as that fades.
     el.card.replaceChildren(...looks.map(({ canvas, margin }) => {
       Object.assign(canvas.style, { left: `${-margin * 100}%`, width: `${100 + margin * 200}%`, top: `${(-margin * 100 * PRINT.w) / PRINT.h}%`, height: `${100 + (margin * 200 * PRINT.w) / PRINT.h}%` })
       return canvas
     }).reverse())
+    root.dataset.printed = ''
     layout()
   }
   // Drawn as soon as there is a card, and otherwise not before the end comes near.
@@ -186,7 +184,7 @@ export function finale() {
     if (!on && !calm && clock < END && !trick.solved) { clock = 0; frame() }
   }, calm ? '-35% 0px' : '0px')
   if (!calm) gsap.ticker.add((_, ms) => {
-    if (!seen || !geo) return
+    if (!seen || !geo || !looks.length) return
     if (clock >= END && (trick.solved || !trick.card) && told) return      // the picture stands still, and so does this
     const c = curtain(), dt = Math.min(ms, 50) / 1000
     if (c < 0.4) return
@@ -201,20 +199,13 @@ export function finale() {
   // ---------- save the photo ----------
   $('[data-keep]', root).addEventListener('click', async (e) => {
     const button = e.currentTarget
-    const im = new Image(), hand = new Image()
-    im.src = '/img/finale.webp'
-    hand.src = '/img/finale-hand.webp'
-    try { await Promise.all([im.decode(), hand.decode(), ready()]) } catch { button.textContent = 'The photo could not load'; return }
-    const w = PW, h = PH, edge = 80
-    const c = document.createElement('canvas')
-    c.width = w + edge * 2; c.height = h + edge + 188
-    const x = c.getContext('2d')
-    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height)
-    await drawPhoto(x, im, hand, print, edge, edge, w)
+    const edge = 80, foot = Object.assign(document.createElement('canvas'), { width: PW + edge * 2, height: 188 }), x = foot.getContext('2d')
+    x.fillStyle = '#fff'; x.fillRect(0, 0, foot.width, foot.height)
     x.fillStyle = '#000'; x.font = "700 62px 'Science Gothic'"; x.textBaseline = 'middle'
-    x.fillText('caesarmagic.com', edge, h + edge + 98)
-    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9))
-    const file = new File([blob], 'caesar-and-you.jpg', { type: 'image/jpeg' })
+    x.fillText('caesarmagic.com', edge, 98)
+    let blob
+    try { await ready(); blob = await developLarge(foot, edge) } catch { button.textContent = 'The photo could not load'; return }
+    const file = new File([blob], 'caesar-magic.jpg', { type: 'image/jpeg' })
     if (handheld && navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }) } catch { /* closed without choosing */ }
       return
@@ -229,7 +220,7 @@ export function finale() {
   })
 
   addEventListener('resize', () => { if (!(handheld && innerWidth === geo?.w)) layout() })
-  /** The card as the camera saw it, once it is drawn with everything known about it. */
-  const card = async () => { await ready(); return print }
+  /** Resolves once the darkroom has their card. */
+  const card = ready
   return { layout, card, curtain }
 }

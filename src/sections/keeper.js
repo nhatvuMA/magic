@@ -3,7 +3,7 @@
 // is out of focus, so nobody notices when it becomes theirs.
 import { $, calm, gsap } from '../app.js'
 import { trick } from '../lib/trick.js'
-import { drawPhoto } from '../lib/photo.js'
+import { developSmall } from '../lib/develop.js'
 import { AT } from './act.js'
 
 export function keeper(last) {
@@ -56,17 +56,13 @@ export function keeper(last) {
 
   // Three states of one photograph. As it was. With their card in the air, out of focus, which
   // happens while the deck flies apart. And with their card sharp, once they have seen it.
-  let plate
-  const load = (src) => { const im = new Image(); im.src = src; return im.decode().then(() => im) }
   /** The small picture with their card in it, as an image that is ready to be shown. */
   async function picture(sharp) {
-    plate ||= Promise.all([load('/img/finale-m.webp'), load('/img/finale-hand.webp')])
-    const [[photo, hand], card] = await Promise.all([plate, last.card()])
-    const c = document.createElement('canvas')
-    c.width = 560; c.height = 840
-    await drawPhoto(c.getContext('2d'), photo, hand, card, 0, 0, c.width, sharp)
-    const file = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9))
-    return (await load(URL.createObjectURL(file))).src
+    await last.card()
+    const im = new Image()
+    im.src = URL.createObjectURL(await developSmall(sharp))
+    await im.decode()
+    return im.src
   }
   let shown = ''
   let soft = null               // made while they watch the shuffle, so the switch itself takes no time
@@ -81,7 +77,7 @@ export function keeper(last) {
     try {
       const url = want === 'plain' ? plain : await (want === 'soft' ? soft.url : picture(true))
       if (id === shown) img.src = print.src = url          // unless something newer has happened meanwhile
-    } catch { plate = null; soft = null; shown = '' }
+    } catch { soft = null; shown = '' }
   }
   trick.on(develop)
   develop()

@@ -1,7 +1,6 @@
 // "What will your guests be doing?" The answer picks the format. Its picture stays face up,
 // the other one turns face down, and the choice is already filled in on the form.
 import { $, $$ } from '../app.js'
-import { trick } from '../lib/trick.js'
 
 const SAYS = {
   'Close-up': 'Then you want close-up. I’ll come to them.',
@@ -31,8 +30,4 @@ export function shows() {
     const radio = $$('.form input[name="format"]').find((r) => r.value === pick)
     if (radio) radio.checked = true
   })
-
-  const tease = () => { $('[data-while]', root).hidden = !(trick.card && !trick.solved) }
-  tease()
-  trick.on(tease)
 }

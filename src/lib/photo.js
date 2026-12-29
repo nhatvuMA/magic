@@ -21,11 +21,13 @@ export const HAND = { x: 880, y: 2120, w: 640, h: 540 }
 /** The bitmap of a printed card, with room around it for the bend. */
 export const PRINT = { w: 680, h: Math.round(680 / RATIO), pad: 40 }
 
-const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) })
+/** An empty canvas. A worker has no document and uses the other kind. */
+export function sheet(w, h) {
+  const width = Math.max(1, Math.round(w)), height = Math.max(1, Math.round(h))
+  return typeof document === 'undefined' ? new OffscreenCanvas(width, height) : Object.assign(document.createElement('canvas'), { width, height })
+}
 const mix = (a, b, t) => a + (b - a) * t
 const ease = (t) => { const v = Math.min(1, Math.max(0, t)); return v * v * (3 - 2 * v) }
-/** Making a picture takes many steps. Between them the page gets to draw its next frame. */
-const breathe = () => new Promise((r) => setTimeout(r))
 
 // ---------- light ----------
 // White paper as the camera saw it at the four corners.
@@ -152,31 +154,16 @@ function sign(x, ink, w, h) {
   x.globalCompositeOperation = 'source-over'
 }
 
-// Out of focus is a lot of arithmetic, see disc.js. A worker does it, one picture after the other.
-// Where a browser has none, the page does it itself.
-let helper = null
-const queue = []
-function blurred(img, r) {
-  const { data: p, width: w, height: h } = img
-  if (helper === null) {
-    try {
-      helper = new Worker(new URL('./lens.worker.js', import.meta.url), { type: 'module' })
-      helper.onmessage = ({ data }) => queue.shift().done(data)
-      helper.onerror = () => { helper = false; for (const job of queue.splice(0)) job.done(job.here()) }
-    } catch { helper = false }
-  }
-  const here = () => disc(p, w, h, r)
-  if (!helper) return Promise.resolve(here())
-  return new Promise((done) => { queue.push({ done, here }); helper.postMessage({ p, w, h, r }) })
-}
 /** Puts a whole canvas out of focus. r is the radius in its pixels. */
-async function defocus(c, r) {
+function defocus(c, r) {
   if (r < 0.6) return c
   const k = r > 5 ? 0.5 : 1, w = Math.round(c.width * k), h = Math.round(c.height * k)
   const t = sheet(w, h), x = t.getContext('2d', { willReadFrequently: true })
   x.imageSmoothingQuality = 'high'
   x.drawImage(c, 0, 0, w, h)
-  x.putImageData(new ImageData(await blurred(x.getImageData(0, 0, w, h), r * k), w, h), 0, 0)
+  const img = x.getImageData(0, 0, w, h)
+  disc(img.data, w, h, r * k)
+  x.putImageData(img, 0, 0)
   const y = c.getContext('2d')
   y.setTransform(1, 0, 0, 1, 0, 0); y.globalAlpha = 1; y.globalCompositeOperation = 'copy'
   y.imageSmoothingQuality = 'high'
@@ -189,14 +176,13 @@ async function defocus(c, r) {
  * A flat drawing of a card becomes the card in the photograph.
  * flat: canvas with the printed face. ink: the signature or null.
  */
-export async function printCard(flat, ink) {
+export function printCard(flat, ink) {
   const { w, h, pad } = PRINT
   const c = sheet(w, h), x = c.getContext('2d')
   x.imageSmoothingQuality = 'high'
   x.beginPath(); x.roundRect(0, 0, w, h, w * 0.054); x.clip()
   x.drawImage(flat, 0, 0, w, h)
   if (ink) sign(x, ink, w, h)
-  await breathe()
   // No lens draws print as crisply as a computer does.
   const small = sheet(w * 0.66, h * 0.66), z = small.getContext('2d')
   z.imageSmoothingQuality = 'high'
@@ -211,7 +197,6 @@ export async function printCard(flat, ink) {
   x.strokeStyle = rim; x.lineWidth = 3
   x.beginPath(); x.roundRect(0.4, 0.4, w - 0.8, h - 0.8, w * 0.054); x.stroke()
 
-  await breathe()
   const out = sheet(w + pad * 2, h + pad * 2), y = out.getContext('2d')
   y.imageSmoothingQuality = 'high'
   // Bent along a line that runs a little off the upright, the way a card sits between fingers.
@@ -219,8 +204,7 @@ export async function printCard(flat, ink) {
   const place = (u, v) => { const z = bow(u, v); return [pad + u * w - z * w * 0.006, pad + v * h - z * w * 0.017] }
   mesh(y, c, 0, 0, w, h, place, 20, 14)
   const px = w / 351                                   // canvas pixels for one pixel of the photograph
-  await breathe()
-  await defocus(out, SOFT.found * px)
+  defocus(out, SOFT.found * px)
   // The film grain comes last: it belongs to the picture, not to the card.
   const film = sheet(out.width, out.height), q = film.getContext('2d'), s = px * 0.8
   q.scale(s, s); q.fillStyle = q.createPattern(noise(), 'repeat'); q.fillRect(0, 0, out.width / s, out.height / s)
@@ -236,7 +220,7 @@ export async function printCard(flat, ink) {
  * The same card further out of focus: r in photograph pixels. The softer it is, the fewer pixels
  * it needs. margin is the room around it, in card widths, that the blur spreads into.
  */
-export async function soften(card, r) {
+export function soften(card, r) {
   const { w, h, pad } = PRINT, px = w / 351, R = Math.sqrt(r * r - SOFT.found ** 2) * px
   const k = Math.min(1, 9 / R), room = Math.ceil(R * 1.2) + pad
   const c = sheet((w + room * 2) * k, (h + room * 2) * k), x = c.getContext('2d')
@@ -244,7 +228,7 @@ export async function soften(card, r) {
   let src = card
   while (src.width * 0.5 > card.width * k) { const n = sheet(src.width / 2, src.height / 2), q = n.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, n.width, n.height); src = n }
   x.drawImage(src, (room - pad) * k, (room - pad) * k, (w + pad * 2) * k, (h + pad * 2) * k)
-  return { canvas: await defocus(c, R * k), margin: room / w }
+  return { canvas: defocus(c, R * k), margin: room / w }
 }
 
 // ---------- picture ----------
@@ -252,7 +236,7 @@ export async function soften(card, r) {
  * The whole picture, w pixels wide. card comes from printCard, hand is the cut-out.
  * found: afterwards, when it can be read. Until then it hangs close to the lens, out of focus.
  */
-export async function drawPhoto(x, photo, hand, card, left, top, w, found = true) {
+export function drawPhoto(x, photo, hand, card, left, top, w, found = true) {
   const s = w / PHOTO.w, h = PHOTO.h * s
   x.drawImage(photo, left, top, w, h)
   // Only the part of the picture the card is in.
@@ -265,7 +249,7 @@ export async function drawPhoto(x, photo, hand, card, left, top, w, found = true
   let src = card
   while (src.width > 1000 * s * 1.2 && src.width > 60) { const n = sheet(src.width / 2, src.height / 2), q = n.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, n.width, n.height); src = n }
   lay(y, src, quad.map(([u, v]) => [u * s - bx, v * s - by]))
-  await defocus(layer, r)
+  defocus(layer, r)
   x.drawImage(layer, left + bx, top + by)
   x.drawImage(hand, left + HAND.x * s, top + HAND.y * s, HAND.w * s, HAND.h * s)
 }

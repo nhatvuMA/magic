@@ -244,6 +244,7 @@ export class Deck {
 
     this.makeHeld(geo)
     this.resize()
+    this.warm()
     front.addEventListener('webglcontextrestored', () => this.wake())
   }
 
@@ -337,6 +338,16 @@ export class Deck {
     this.heldBack = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ ...opts, uniforms: ub, side: THREE.BackSide }), 1)
     for (const m of [this.heldFront, this.heldBack]) { m.frustumCulled = false; m.visible = false; m.renderOrder = 5; this.scene.add(m) }
     this.held = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), s: 1 }
+  }
+
+  /** Draws one of everything, without any size. What the graphics chip prepares now it does not have to prepare under a finger. */
+  warm() {
+    M.makeScale(0, 0, 0)
+    this.mesh.count = 1
+    this.heldFront.visible = this.heldBack.visible = true
+    for (const m of [this.mesh, this.heldFront, this.heldBack]) { m.setMatrixAt(0, M); m.instanceMatrix.needsUpdate = true }
+    this.renderer.render(this.scene, this.camera)
+    this.heldFront.visible = this.heldBack.visible = false
   }
 
   paintFace(face, signature) {
