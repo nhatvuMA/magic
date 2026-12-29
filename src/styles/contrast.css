@@ -2,5 +2,5 @@
 @media (forced-colors: active) {
   .chips input:checked + span, .cal-grid .is-picked { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
   .btn, .wait-row input, .film-halt { border: 2px solid ButtonText; }
-  .wall { forced-color-adjust: none; background: var(--white); }
+  .wall { forced-color-adjust: none; background: var(--white); box-shadow: 0 0 0 1rem var(--white); }
 }

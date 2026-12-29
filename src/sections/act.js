@@ -77,11 +77,13 @@ export function act() {
     const mobile = phone()
     const pad = mobile ? 14 : Math.max(20, w * 0.022)
     wordmark.measure()
-    const size = wordmark.size(w - pad * 2, h * (mobile || h < 480 ? 0.3 : 0.42))
+    // His name is as tall as it can be without touching the words. The letters are 0.72 of their size.
+    const copy = $('.hero-copy', stage), side = $('.hero-side', stage)
+    const floor = mobile ? copy.offsetHeight + 34 : h * 0.036
+    const words = mobile ? 0 : Math.max(copy.offsetTop + copy.offsetHeight, side.offsetTop + side.offsetHeight)
+    const size = wordmark.size(w - pad * 2, Math.min(h * (mobile || h < 480 ? 0.3 : 0.42), (h - floor - words - 12) / 0.72))
     el.name.style.fontSize = `${size}px`
     const base = baseline(el.name)
-    const copy = $('.hero-copy', stage)
-    const floor = mobile ? copy.offsetHeight + 34 : h * 0.036
     const disc = parseFloat(getComputedStyle(el.disc).width) / 2
     const box = el.img.getBoundingClientRect(), s = stage.getBoundingClientRect()
     deck.body = box.height ? { x: (w - box.width) / 2, y: box.top - s.top, w: box.width, h: box.height } : null

@@ -9,6 +9,7 @@
 }
 
 :root {
+  color-scheme: only light;   /* a phone that darkens pages by itself leaves these colours alone */
   --blue: #2b06b8;
   --blue-deep: #1a0378;
   --amber: #ff9a2e;

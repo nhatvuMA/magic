@@ -41,6 +41,9 @@
 .what .tall { display: none; }
 .hero-side { right: var(--gutter); width: min(17rem, var(--free)); z-index: 8; }
 .hero-do { display: grid; justify-items: start; gap: 0.35rem; margin-top: 1.3rem; }
+/* Next to a tall window there is little room beside him: first the padding gives way, then the letters. */
+.hero-do > * { font-size: clamp(0.875rem, calc((var(--free) - 1.2rem) / 9.2), var(--t-body)); }
+.hero-do .btn { padding-inline: clamp(0.6rem, calc((var(--free) - 9.2em) / 2), 1.6rem); }
 .hero-do-m { display: none; }
 
 /* The photograph, in plain sight before anyone picks. */
@@ -117,7 +120,7 @@
   .what .tall { display: inline; }
   .hero-copy .role { font-size: clamp(1.75rem, 8.2vw, 3rem); }
   .hero-copy .what { margin-top: 0.55rem; max-width: 34ch; line-height: 1.38; }
-  .hero-do-m { display: flex; align-items: center; gap: 0.25rem clamp(0.75rem, 4vw, 1.5rem); margin-top: 0.9rem; }
+  .hero-do-m { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem clamp(0.75rem, 4vw, 1.5rem); margin-top: 0.9rem; }
   .hero-do-m > * { font-size: clamp(0.9375rem, 4.1vw, 1.1875rem); white-space: nowrap; }
   .hero-do-m .btn { min-height: 3rem; padding-inline: 1.15rem; }
 
@@ -163,7 +166,7 @@
   .stage { --disc-r: min(41vh, 24vw); }
   .pick-say .lead { font-size: 1.125rem; max-width: 15ch; }
   .on-bury { margin-top: 0; }
-  .hero-do .btn { min-height: 2.75rem; padding: 0.6rem 1rem; font-size: 1rem; }
+  .hero-do .btn { min-height: 2.75rem; padding-block: 0.6rem; }
   .alibi { font-size: 1.35rem; }
 }
 /* A small tablet held upright, just wide enough for this layout. */
@@ -172,7 +175,6 @@
   .sign-do .btn { padding-inline: 1rem; font-size: 1rem; }
   .sign-do .sign-links { display: grid; justify-items: start; }
 }
-@media (min-aspect-ratio: 4/5) and (max-width: 52rem) and (min-height: 30.01rem) { .hero-do .btn { padding-inline: 0.75rem; } }
 /* The narrowest phones: button and hint share the bar without touching its ends. */
 @media (max-width: 23.99rem) {
   .film-bar .btn, .film-bar .cue { font-size: 1rem; }
@@ -214,14 +216,14 @@
   .hero-copy { top: var(--bar); width: auto; right: var(--gutter); }
   .hero-copy .role { font-size: 1.125rem; }
   .hero-copy .what { margin-top: 0.3rem; font-size: 1rem; line-height: 1.25; }
-  .hero-do-m { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.4rem; }
+  .hero-do-m { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.8rem; margin-top: 0.4rem; }
   .hero-do-m > * { font-size: 1rem; }
   .hero-do-m .btn { min-height: 2.75rem; padding: 0.5rem 0.8rem; }
 }
 /* Most phones, once the browser has taken its share: one line for what he is. */
 @media (max-aspect-ratio: 4/5) and (max-height: 44rem) {
   .stage { --disc-y: 37%; }
-  .hero-copy .role { font-size: min(5.6vw, 1.75rem); white-space: nowrap; }
+  .hero-copy .role { font-size: min(5.6vw, 1.75rem); margin-right: -0.5rem; }
   .hero-copy .what { max-width: 41ch; font-size: 1rem; line-height: 1.35; }
 }
 /* Short upright screens: the card needs the room more than the words do. */

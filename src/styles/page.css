@@ -1,12 +1,14 @@
 /* Everything between the film and the finale. Each chapter is one flat colour of stage light. */
 
 /* Under the header every flowing chapter keeps a strip of its own colour, so its words
-   never run through the links. It ends exactly where the chapter ends. */
+   never run through the links. It ends where the chapter ends, so the space below the last
+   words is part of the chapter and not its padding. */
 .shows, .bill, .conn, .about, .book, .foot { padding-top: var(--pt, 0px); }
 .shows::before, .bill::before, .conn::before, .about::before, .book::before, .foot::before {
   content: ''; display: block; position: sticky; top: 0; z-index: 5; height: var(--bar);
   margin: calc(var(--pt, 0px) * -1) 0 calc(var(--pt, 0px) - var(--bar)); background: inherit;
 }
+.shows::after, .bill::after, .book::after { content: ''; display: block; height: clamp(4rem, 12vh, 8rem); }
 
 .conn::before { opacity: 0; transition: opacity 0.2s; }
 .conn[data-under]::before { opacity: 1; }
@@ -36,7 +38,7 @@
 
 /* ---------- house lights up: what you can book ---------- */
 /* The light fills the screen just as the first words come in, so its top edge is see-through. */
-.shows { position: relative; z-index: 2; --pt: clamp(4.5rem, 14vh, 9rem); margin-top: calc(-60vh - var(--pt)); margin-top: calc(-60lvh - var(--pt)); background: linear-gradient(transparent var(--pt), var(--amber) 0); color: var(--black); --focus: var(--black); padding-bottom: clamp(4rem, 12vh, 8rem); }
+.shows { position: relative; z-index: 2; --pt: clamp(4.5rem, 14vh, 9rem); margin-top: calc(-60vh - var(--pt)); margin-top: calc(-60lvh - var(--pt)); background: linear-gradient(transparent var(--pt), var(--amber) 0); color: var(--black); --focus: var(--black); }
 .shows::before { background: var(--amber); opacity: 0; }
 .shows[data-under]::before { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
@@ -67,30 +69,44 @@
 .never { margin-top: clamp(3.5rem, 11vh, 7rem); font-size: clamp(2.25rem, 1rem + 5vw, 6rem); font-stretch: 58%; max-width: 20ch; }
 
 /* ---------- his clients, his rating and what two of them wrote ---------- */
-.bill { position: relative; z-index: 2; background: var(--white); color: var(--black); --focus: var(--blue); --pt: clamp(5.5rem, 13vh, 8rem); padding-bottom: clamp(4rem, 12vh, 8rem); }
-/* One line across the whole page, like the headliner on a theatre bill. */
-.bill h2 { font-size: calc((min(100vw, 100rem) - 2 * var(--gutter)) / 14.42); white-space: nowrap; }
-.bill-top { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem clamp(2rem, 6vw, 6.5rem); align-items: baseline; margin-top: clamp(1.1rem, 3vh, 1.9rem); }
-.bill-top p { font-size: clamp(1.25rem, 0.9rem + 0.95vw, 1.75rem); line-height: 1.3; }
-.bill-top .rated { font-weight: 760; }
-.rated svg { display: inline-block; width: 6.6em; height: 1.2em; margin-right: 0.5em; vertical-align: -0.17em; fill: var(--amber); }
+/* Headline, logos and reviews share one left edge and one grid of four columns. */
+.bill { position: relative; z-index: 2; background: var(--white); color: var(--black); --focus: var(--blue); --pt: clamp(5.5rem, 13vh, 8rem); }
+.bill > .wrap:first-child { container-type: inline-size; }
+/* One line from margin to margin, like the headliner on a theatre bill. It has a hair of room to
+   spare, and whoever enlarges the text gets a second line instead of a word cut off at the edge. */
+.bill h2 { font-size: calc((min(100vw, 100rem) - 2 * var(--gutter)) / 14.42); font-size: calc(100cqi / 14.31); margin-right: -0.2em; text-wrap: balance; overflow-wrap: break-word; }
+.bill-top { display: grid; grid-template-columns: 1fr 1fr; row-gap: 0.6rem; align-items: baseline; margin-top: clamp(1.1rem, 3vh, 1.9rem); }
+.bill-top .rated { font-size: clamp(1.25rem, 0.9rem + 0.95vw, 1.75rem); font-weight: 760; line-height: 1.3; }
+.bill-top .lead { font-size: max(var(--t-body), min(1.82cqi, 1.625rem)); line-height: 1.35; text-wrap: balance; }
+.rated svg { display: inline-block; width: min(6.6em, 36vw); height: 1.2em; margin-right: 0.5em; vertical-align: -0.17em; fill: var(--amber); }
 /* A logo takes its size from the height of its row, so the wall keeps its balance on every screen. */
-.wall { --row: min(clamp(5rem, 13.4vh, 8.75rem), 11.6vw); display: grid; grid-template-columns: repeat(4, 1fr); margin-top: clamp(1.5rem, 5vh, 3.25rem); }
-.wall li { display: grid; place-items: center; height: var(--row); }
+.wall { --row: min(clamp(5rem, 17.6vh - 1.95rem, 8.75rem), 10.4vw); display: grid; grid-template-columns: repeat(4, 1fr); margin-top: clamp(1.5rem, 5vh, 3.25rem); isolation: isolate; }
+.wall li { display: grid; place-items: center start; height: var(--row); }
 .wall img { width: calc(var(--row) * var(--w)); height: auto; }
 /* Until the visitor arrives they are cards, face down. The face is as white as the page. */
-.lies { grid-area: 1 / 1; position: relative; display: grid; place-items: center; perspective: 50rem; }
-.lies > * { grid-area: 1 / 1; }
-.lies-up { display: grid; place-items: center; }
+.lies { grid-area: 1 / 1; position: relative; display: grid; perspective: 50rem; }
+.lies-up { display: grid; }
+.lies, .lies-up { place-items: center start; transform-origin: calc(var(--row) * 0.615) 50%; perspective-origin: calc(var(--row) * 0.615) 50%; }
+.lies > *, .lies-up > *, .lies-up::before { grid-area: 1 / 1; }
 .lies-up::before, .lies-back { content: ''; height: calc(var(--row) * 0.88); aspect-ratio: 88 / 63; border-radius: calc(var(--row) * 0.046); }
-.lies-up > *, .lies-up::before { grid-area: 1 / 1; }
 .lies-up::before { background: var(--white); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.16), 0 0.5rem 1.4rem rgb(0 0 0 / 0.22); opacity: var(--edge, 1); }
 .is-up .lies-up::before { content: none; }
-.lies-back { background: var(--back) center / 100% 100%; box-shadow: 0 0.35rem 0.9rem rgb(0 0 0 / 0.3); }
-.said { display: grid; grid-template-columns: 1fr 1fr; gap: 2.75rem clamp(2rem, 6vw, 6.5rem); margin-top: clamp(3rem, 10vh, 6.5rem); }
-.said .display { font-size: clamp(2.25rem, 1rem + 2.2vw, 3.25rem); font-stretch: 58%; margin-bottom: 0.34em; }
-.said p:not(.display), .said figcaption { font-size: clamp(1.25rem, 0.9rem + 0.95vw, 1.75rem); line-height: 1.3; text-wrap: balance; }
+.lies-back { background: var(--red) var(--back, none) center / 100% 100%; box-shadow: 0 0.35rem 0.9rem rgb(0 0 0 / 0.3); }
+.said { display: grid; grid-template-columns: 1fr 1fr; row-gap: 2.75rem; margin-top: clamp(3rem, 10vh, 6.5rem); }
+.said .display { font-size: clamp(2.25rem, 1rem + 2.2vw, 3.25rem); font-stretch: 58%; line-height: 1; margin-bottom: 0.34em; }
+.said .display::before { content: '“'; }
+.said blockquote > :last-child::after { content: '”'; }
+.said p:not(.display), .said figcaption { font-size: clamp(1.25rem, 1.75vw, 1.75rem); line-height: 1.35; text-wrap: balance; }
 .said figcaption { margin-top: 0.8rem; font-weight: 760; }
+/* Side by side, the two reviews stand level line by line, and the opening marks hang in the margin. */
+@media (min-width: 60rem) {
+  .said { grid-template-rows: auto auto auto; row-gap: 0; }
+  .said figure { display: grid; grid-row: span 3; grid-template-rows: subgrid; padding-right: var(--gutter); }
+  .said blockquote { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+  .said .display { position: relative; font-size: min(3.5vw, 3.25rem); }
+  .said .display::before { position: absolute; right: 100%; margin-right: 0.06em; }
+  .said figure:first-child .display { max-width: 7em; }
+}
 
 /* ---------- the visitor runs the follow spot ---------- */
 .faces { position: relative; z-index: 2; height: 100vh; height: 100svh; min-height: 34rem; overflow: hidden; overflow: clip; background: #06002a; }
@@ -178,9 +194,9 @@
   .way-pic .turn { height: auto; aspect-ratio: 1.5; }
   .way dl > div:last-child { min-height: 0; }
   .way dl { margin-bottom: 0.4rem; }
-  .bill h2 { font-size: min(var(--t-head), 10vw); white-space: normal; }
-  .bill-top { grid-template-columns: minmax(0, 1fr); }
-  .said { grid-template-columns: minmax(0, 1fr); }
+  .bill h2 { font-size: min(var(--t-head), 10vw); font-size: calc(100cqi / 8.72); }
+  .bill-top, .said { grid-template-columns: minmax(0, 1fr); }
+  .wall { --row: min(clamp(5rem, 17.6vh - 1.95rem, 8.75rem), 9.8vw); }
   .gag { grid-template-columns: 1fr; align-content: center; gap: 1.75rem; }
   .gag-spot { justify-self: center; width: max(9rem, min(82vw, 46vh, 100svh - 25rem)); }
   .gag h2 { max-width: none; font-size: clamp(3rem, 14vw, 7rem); }
@@ -199,6 +215,7 @@
   .foot-row { flex-direction: column; align-items: start; }
   .foot-row li:first-child { flex-basis: 100%; }
 }
+@media (max-width: 59.99rem) and (min-aspect-ratio: 5/4) { .bill h2 { font-size: 6vw; font-size: calc(100cqi / 14.31); } }
 /* A phone on its side: the light and the question still stand next to each other. */
 @media (min-aspect-ratio: 5/4) and (max-height: 30rem) {
   .gag { grid-template-columns: 1fr 1fr; gap: 2rem; padding-bottom: 1rem; }
@@ -208,11 +225,22 @@
   .gag-reply { min-height: 3rem; }
 }
 @media (max-width: 44rem) {
-  .wall { --row: min(22vw, 8rem); grid-template-columns: 1fr 1fr; }
-  .said .display { font-size: min(8.8vw, 2.75rem); }
+  .bill-top .rated { font-size: min(1.25rem, 5.9vw); }
+  .wall { --row: min(20vw, 8rem); grid-template-columns: 1fr 1fr; }
+  .said .display { font-size: min((100vw - 2 * var(--gutter)) / 10.7, 2.75rem); }
 }
 @media (max-width: 32rem) {
   .wait-row { flex-direction: column; }
   .wait-row input { flex: none; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .about { padding-bottom: clamp(3.5rem, 10vh, 6rem); } }
+/* A phone zoomed to twice its size. */
+@media (max-width: 19.99rem) {
+  :root { --t-head: min(2.5rem, 13vw); }
+  .btn { white-space: normal; }
+  .ways { grid-template-columns: minmax(0, 1fr); }
+  .way h3 { font-size: calc((100vw - 2 * var(--gutter)) / 6.4); }
+  .way dl > div { grid-template-columns: 1fr; gap: 0; }
+  .foot-bye { font-size: var(--t-head); }
+  .foot a { overflow-wrap: anywhere; }
+}

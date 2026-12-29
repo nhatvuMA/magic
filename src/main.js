@@ -63,5 +63,12 @@ document.fonts.ready.then(again)
 document.fonts.addEventListener?.('loadingdone', again)
 let timer
 addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(measure, 120) })
+// Whoever enlarges the text or spreads it out changes every measurement. The first words give it away.
+let tall = 0
+new ResizeObserver(([e]) => {
+  const was = tall
+  tall = Math.round(e.contentRect.height)
+  if (was && was !== tall) { clearTimeout(timer); timer = setTimeout(again, 120) }
+}).observe(document.querySelector('.hero-copy'))
 
 if (import.meta.env.DEV) Object.assign(window, { gsap, first, last, calm })

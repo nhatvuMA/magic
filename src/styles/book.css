@@ -1,5 +1,5 @@
 /* The enquiry. A white card on amber light. */
-.book { position: relative; z-index: 2; background: var(--amber); color: var(--black); --focus: var(--blue); --pt: clamp(6rem, 15vh, 9rem); padding-bottom: clamp(4rem, 12vh, 8rem); }
+.book { position: relative; z-index: 2; background: var(--amber); color: var(--black); --focus: var(--blue); --pt: clamp(6rem, 15vh, 9rem); }
 .book-in { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(2rem, 5vw, 5.5rem); align-items: start; }
 .book-say { position: sticky; top: calc(var(--bar) + 3vh); }
 .book-say .head { font-size: clamp(2.75rem, 1.2rem + 3.5vw, 5.25rem); font-stretch: 60%; line-height: 0.88; }
@@ -70,3 +70,10 @@
 /* Here the card is too narrow for two questions on one line. */
 @media (min-width: 60rem) and (max-width: 73rem) { .row-date { grid-template-columns: 1fr; } }
 @media (max-width: 32rem) { .row, .row-date { grid-template-columns: 1fr; } .form-end .btn { width: 100%; } }
+/* A phone zoomed to twice its size. */
+@media (max-width: 19.99rem) {
+  .book-in, .form { grid-template-columns: minmax(0, 1fr); }
+  .form { padding-inline: 1rem; }
+  .form a { overflow-wrap: anywhere; }
+  .chips input + span { padding-inline: 0.8rem; }
+}
