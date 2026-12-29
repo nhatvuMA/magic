@@ -1,7 +1,6 @@
 // The opening. Three threads draw his mark, pull together into one point of light,
 // and the light opens on him. Under two seconds, and it doubles as loading time.
-import { $, calm, gsap } from '../app.js'
-import { MARK_H, MARK_PATH, MARK_THREADS, MARK_W } from '../lib/mark.js'
+import { $, $$, calm, gsap } from '../app.js'
 
 export function opening(ready, onOpen) {
   const root = document.documentElement
@@ -14,24 +13,15 @@ export function opening(ready, onOpen) {
     return ready.then(() => { done(); onOpen(true) })
   }
 
-  box.innerHTML = `
-    <svg viewBox="0 0 ${MARK_W} ${MARK_H}" aria-hidden="true">
-      <defs><mask id="draw" maskUnits="userSpaceOnUse" x="-40" y="-40" width="${MARK_W + 80}" height="${MARK_H + 80}">
-        ${MARK_THREADS.map((d) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="70" stroke-linejoin="miter" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`).join('')}
-      </mask></defs>
-      <path d="${MARK_PATH}" fill="#fff" fill-rule="evenodd" mask="url(#draw)"/>
-    </svg><i class="dot"></i>`
-  const svg = $('svg', box)
   const dot = $('.dot', box)
-  const threads = svg.querySelectorAll('mask path')
+  const threads = $$('mask path', box)
   const disc = $('.disc').getBoundingClientRect()
   const cx = disc.left + disc.width / 2, cy = disc.top + disc.height / 2
   gsap.set(box, { '--x': `${cx}px`, '--y': `${cy}px` })
   gsap.set(stage, { clipPath: `circle(0px at ${cx}px ${cy}px)` })
 
-  const drawn = gsap.timeline()
-    .to(threads, { strokeDashoffset: 0, duration: 0.85, ease: 'power3.inOut', stagger: 0.09 })
-    .then()
+  // The threads draw themselves from the first moment, long before this script is here (nav.css).
+  const drawn = Promise.all(threads.flatMap((t) => t.getAnimations?.() ?? []).map((m) => m.finished.catch(() => {})))
 
   return Promise.all([drawn, Promise.race([ready, new Promise((r) => setTimeout(r, 2600))])]).then(() => {
     const far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 20

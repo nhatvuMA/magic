@@ -33,6 +33,10 @@ if (!calm) {
   addEventListener('touchstart', () => { if (lenis.isScrolling === 'smooth' && !lenis.isLocked) lenis.reset() }, { passive: true })
 }
 
+// How many fingers are on the glass right now. The page never moves by itself under a hand.
+export let fingers = 0
+for (const e of ['touchstart', 'touchend', 'touchcancel']) addEventListener(e, (t) => { fingers = t.touches.length }, { passive: true, capture: true })
+
 // What drifts by itself (the cards in the air, the light over the crowd, the threads) keeps time
 // with the visitor. A few seconds after their last move it slows down and hangs still, so nobody
 // has to read beside something that never stops, and a phone lying on the table can rest too.

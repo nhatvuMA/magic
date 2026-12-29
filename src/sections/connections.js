@@ -181,7 +181,7 @@ export function connections() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
     const email = input.value.trim()
-    if (!/^\S+@\S+\.\S+$/.test(email)) { note.textContent = 'That email doesn’t look complete. Check it and try again.'; input.setAttribute('aria-invalid', 'true'); input.focus(); return }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { note.textContent = email ? 'That email doesn’t look complete. Check it and try again.' : 'I need your email for that.'; input.setAttribute('aria-invalid', 'true'); input.focus(); return }
     input.removeAttribute('aria-invalid')
     const text = `Please tell me first when tickets for Connections go on sale.\n\n${email}`
     button.disabled = posts

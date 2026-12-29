@@ -1,6 +1,6 @@
-// "You don't just watch the magic." The light opens on two fingertips meeting. Then the spark
-// between them grows over the picture and the words, and inside it his line goes on: "You become
-// part of it." The same light fills the next chapter.
+// "I'll need a volunteer." The light opens on two fingertips meeting. Then the spark between them
+// grows over the picture and the words, and inside it his line goes on: "One of your guests." The
+// same light fills the next chapter.
 import { $, calm, gsap, lerp, onScreen, smooth, span } from '../app.js'
 
 export function touchScene() {

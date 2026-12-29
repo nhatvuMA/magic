@@ -240,7 +240,7 @@
 /* ---------- what shows when ---------- */
 .stage > .hero-copy, .stage > .hero-side { transition: opacity 0.35s, transform 0.6s var(--ease), visibility 0s; }
 .stage:not([data-zone='hero']) > .hero-copy, .stage:not([data-zone='hero']) > .hero-side,
-.stage[data-gone] > .hero-copy, .stage[data-gone] > .hero-side { opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0s 0.2s; }
+.stage[data-busy] > .hero-copy, .stage[data-gone] > .hero-copy, .stage[data-gone] > .hero-side { opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0s 0.2s; }
 
 .plant { visibility: hidden; }
 .plant figcaption, .pick-say, .sign > *, .hint, .pad, .film-bar { opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s 0.25s; }

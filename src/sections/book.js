@@ -7,6 +7,9 @@ import { past } from '../lib/past.js'
 import { copyText, EMAIL, PHONE, posts, send } from '../lib/send.js'
 import { asked } from '../lib/asked.js'
 
+// What a choice is called in the message, where nobody sees the buttons.
+const LIKES = { Both: 'Stage show and close-up', 'Not sure yet': 'Not sure yet. What do you suggest?' }
+
 export function book() {
   const root = $('.book')
   const form = $('.form', root)
@@ -29,7 +32,7 @@ export function book() {
     if (ink) x.drawImage(ink, 0, 0, canvas.width, canvas.height)
     canvas.setAttribute('aria-label', `Your card, ${trick.card.spoken}${trick.signed ? ', signed' : ''}`)
     const name = trick.card.spoken
-    note.textContent = `I’ll add ${name} to your message.`
+    note.textContent = `Your message will end with “P.S. My card was ${name}.”`
     $('[data-owed]', after)?.remove()
   }
   card()
@@ -75,7 +78,7 @@ export function book() {
     const about = asked(v)
     const lines = [
       about.hello, ' ',
-      v.event && v.event !== 'Something else' && `Event: ${v.event}`, v.format && v.format !== 'Not sure yet' && `I'd like: ${v.format}`, `Date: ${v.date}`,
+      v.event && v.event !== 'Something else' && `Event: ${v.event}`, v.format && `I’d like: ${LIKES[v.format] || v.format}`, `Date: ${v.date}`,
       v.guests && `Guests: ${v.guests}`, v.place && `Where: ${v.place}`, v.message && ' ', v.message, ' ',
       v.name, v.email, v.phone, trick.solved && ' ', trick.solved && `P.S. My card was ${trick.card.spoken}.`,
     ]
@@ -86,10 +89,10 @@ export function book() {
       const { how, body } = await send({ subject: about.subject, lines, fields: { ...v, card: trick.solved ? trick.card.name : '' } })
       if (how === 'posted') {
         after.innerHTML = '<h3 class="display">Got it.</h3><p class="lead"></p>'
-        $('p', after).textContent = `I’ll personally get back to you within 24 hours, at ${v.email}.`
+        $('p', after).textContent = `I’ll write back within 24 hours, to ${v.email}.`
       } else {
         after.innerHTML = `<h3 class="display">Now press send.</h3>
-          <p class="lead">Your email app should be open with everything written out. Send it from there and I’ll get back to you within 24 hours.</p>
+          <p class="lead">Your email app should be open with everything written out. Send it from there and I’ll write back within 24 hours.</p>
           <p>Nothing opened? Copy the message and send it to <a href="mailto:${EMAIL}">${EMAIL}</a>.</p>
           <pre tabindex="0"></pre>
           <p class="acts"><button class="btn btn-black" type="button" data-copy>Copy the message</button><button class="link" type="button" data-back>Back to the form</button></p>`

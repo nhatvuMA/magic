@@ -4,7 +4,7 @@
 //   pick   the heap sweeps up into a fan
 //   film   cards come back, lock edge to edge, turn over, and are his film
 // Scrolling moves between them. Taking and signing a card runs on its own clock and never holds the page.
-import { $, $$, calm, clamp, drift, goTo, gsap, handheld, hold, lenis, lerp, onScreen, phone, say, smooth, span, stir, touch } from '../app.js'
+import { $, $$, calm, clamp, drift, fingers, goTo, gsap, handheld, hold, lenis, lerp, onScreen, phone, say, smooth, span, stir, touch } from '../app.js'
 import { Deck, hasWebGL } from '../stage/deck.js'
 import { FlatDeck } from '../stage/flat.js'
 import { cardInfo } from '../lib/cards.js'
@@ -203,11 +203,14 @@ export function act() {
     const beat = s3 < 1.7 ? 0 : s3 < 1.99 || (y < 0.76 && s3 < 2.01) ? 1 : s3 < 2.1 ? 2 : 3
     if (beat !== last.beat) { stage.dataset.beat = beat; last.beat = beat }
     if (deck.here !== last.here) { stage.toggleAttribute('data-here', deck.here); last.here = deck.here }
+    // On a phone the first words stand where the deck is. They come back once it has left.
+    const busy = geo.mobile && s3 > 0.5
+    if (busy !== last.busy) { stage.toggleAttribute('data-busy', busy); last.busy = busy }
     // Whoever stops here should not wonder whether that was all.
     const now = performance.now()
     if (Math.abs(y - rested.y) > 0.004) rested = { y, at: now }
     if (settled && now - rested.at > 140) { const next = settled; settled = null; next() }
-    const patience = zone === 'film' ? (cut === 'whole' ? Infinity : 5000) : zone === 'pick' ? (phase !== 'done' ? Infinity : theirs ? -1 : 4500) : beat === 1 || beat === 2 ? 2400 : Infinity
+    const patience = zone === 'film' ? (cut === 'whole' ? Infinity : 5000) : zone === 'pick' ? (phase !== 'done' ? Infinity : theirs ? -1 : 4500) : beat ? 2400 : Infinity
     const wait = now - rested.at > patience
     if (wait !== last.wait) hint(wait)
     const q = smooth(span(s3, 2.04, 2.7))
@@ -348,7 +351,7 @@ export function act() {
     if (phase === 'held') hurry = true
     if (phase !== 'sign') return
     keep()
-    line2.textContent = trick.signed ? 'Somewhere in here is a card with your name on it.' : 'Somewhere in here is your card.'
+    line2.textContent = trick.signed ? 'Somewhere in here is the card you signed.' : 'Somewhere in here is your card.'
     setPhase('bury')
     const ink = await inkImage()
     deck.paintFace(trick.face, ink)
@@ -408,17 +411,18 @@ export function act() {
     const fall = geo.h - (stop.getBoundingClientRect().top - stage.getBoundingClientRect().top) + 20
     const under = () => !!lenis?.isLocked       // the glide is on its way
     const glide = (duration, easing) => goTo($('#film'), { duration, easing, lock: true, done: () => quit() })
+    const gently = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)     // from a standstill
     const show = gsap.timeline({ delay: 3, paused: keys })
       .to(stop, { y: -geo.disc * 0.045, duration: 0.2, ease: 'power2.out' })
       .to(stop, { y: fall, rotation: 50, duration: 0.72, ease: 'power2.in' })
-      .call(() => { document.hidden ? leave() : glide(2.1, (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)) }, null, '-=0.16')
+      .call(() => { document.hidden || fingers ? leave() : glide(2.1, gently) }, null, '-=0.16')
 
-    function follow() {
+    function follow(rested) {
       if (under() || !menu.hidden) return
       if (phase !== 'done') return quit()
       show.kill()
       gsap.to(stop, { y: fall, rotation: 50, duration: 0.6, ease: 'power2.in' })
-      glide(1.3, (t) => 1 - (1 - t) ** 3)       // at the speed they already have
+      rested === true ? glide(1.7, gently) : glide(1.3, (t) => 1 - (1 - t) ** 3)       // at the speed they already have
     }
     function leave() {
       const moving = under()
@@ -442,7 +446,7 @@ export function act() {
       },
       // A swipe is left to finish first. Then it is clear where they were going.
       touchstart() { settled = null; from = y; leave() },
-      touchend() { settled = () => { if (y > from + 0.012) follow() } },
+      touchend() { settled = () => { if (y > from + 0.08) follow(true) } },
       touchcancel() { on.touchend() },
       pointerdown(e) { if (e.pointerType !== 'touch') leave() },
       keydown(e) {

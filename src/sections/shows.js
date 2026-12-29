@@ -4,9 +4,9 @@ import { $, $$ } from '../app.js'
 
 const SAYS = {
   'Close-up': 'Then you want close-up. I’ll come to them.',
-  'Stage show': 'Then you want the stage show. The whole room, at the same moment.',
+  'Stage show': 'Then you want the stage show. The whole room sees it at once.',
   Both: 'Then have both. Close-up while they arrive, the stage show once they sit down.',
-  'Not sure yet': 'That’s fine. Tell me about the night and I’ll suggest what fits.',
+  'Not sure yet': 'That’s fine. Tell me about your event on the form and I’ll suggest what fits.',
 }
 
 export function shows() {
@@ -17,7 +17,7 @@ export function shows() {
   root.addEventListener('change', (e) => {
     const pick = e.target.closest('input[name="doing"]')?.value
     if (!pick) return
-    reply.innerHTML = '<strong></strong> <span>I’ll fill that in on the form for you.</span>'
+    reply.innerHTML = `<strong></strong>${pick === 'Not sure yet' ? '' : ' <span>I’ll fill that in on the form for you.</span>'}`
     $('strong', reply).textContent = SAYS[pick]
     const one = ways.some((w) => w.dataset.way === pick)
     for (const w of ways) {
