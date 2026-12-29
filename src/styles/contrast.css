@@ -1,0 +1,6 @@
+/* High contrast themes repaint everything. What was only a colour needs an edge or their own colours. */
+@media (forced-colors: active) {
+  .chips input:checked + span, .cal-grid .is-picked { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  .btn, .wait-row input, .film-halt { border: 2px solid ButtonText; }
+  .bill-lines { forced-color-adjust: none; color: CanvasText; }
+}

@@ -133,7 +133,7 @@ const FRAG = /* glsl */ `
 export function hasWebGL() {
   try {
     const c = document.createElement('canvas')
-    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')))
+    return !!c.getContext('webgl2')      // the only kind three.js still draws with
   } catch { return false }
 }
 
@@ -149,6 +149,8 @@ export class Deck {
     this.mode = 'wait'
     this.modeT = 0
     this.time = 0
+    this.pace = 1           // how fast the cards in the air drift, 0 to 1
+    this.rest = 0           // for how long nothing has moved, in seconds
     // The story so far: 0 the deck is in the air, 1 it has landed on him and he is a man made
     // of cards, 2 the cards have dropped and he is gone, 3 they are a fan. The scroll sets the
     // goal and the story follows at its own pace, so nobody can scroll faster than the trick.
@@ -226,6 +228,7 @@ export class Deck {
 
     this.makeHeld(geo)
     this.resize()
+    front.addEventListener('webglcontextrestored', () => this.wake())
   }
 
   on(name, fn) { (this.listeners[name] ||= []).push(fn) }
@@ -317,11 +320,13 @@ export class Deck {
   }
 
   resize() {
+    this.wake()
     const w = (this.w = this.front.clientWidth || window.innerWidth || 1)
-    const h = (this.h = this.front.clientHeight || window.innerHeight || 1)
+    const h = (this.h = this.front.parentElement?.clientHeight || window.innerHeight || 1)
+    const deep = (this.deep = Math.max(h, this.front.clientHeight))      // the canvas goes on under a phone browser's bars
     const dpr = Math.min(window.devicePixelRatio || 1, this.small ? 2 : 1.75)
     this.renderer.setPixelRatio(dpr)
-    this.renderer.setSize(w, h, false)
+    this.renderer.setSize(w, deep, false)
     if (this.back) { this.back.width = this.front.width; this.back.height = this.front.height }
     const D = (this.D = Math.max(1100, h * 1.35))
     this.camera.fov = (2 * Math.atan(h / 2 / D) * 180) / Math.PI
@@ -329,7 +334,7 @@ export class Deck {
     this.camera.position.set(0, 0, D)
     this.camera.near = 20
     this.camera.far = D + 2600
-    this.camera.updateProjectionMatrix()
+    this.camera.setViewOffset(w, h, 0, 0, w, deep)         // the same view, with more of it at the bottom
     this.portrait = w / h < 0.8
     this.cardW = this.portrait ? w * 0.235 : clamp(h * 0.165, 62, 168)
     this.cardH = this.cardW / RATIO
@@ -507,7 +512,7 @@ export class Deck {
 
   // The rest of the deck waits below. Upright screens have words there, so it stays out of sight.
   pilePose(c, out) {
-    const y = -this.h * (this.portrait ? 0.75 : 0.6)
+    const y = this.portrait ? this.h / 2 - this.deep - this.cardH : -this.h * 0.6
     out.pos.set((c.k - 0.5) * 5, y + c.slot * 0.32, c.slot * 0.5)
     E.set(-0.5, Math.PI, (c.k - 0.5) * 0.05)
     out.quat.setFromEuler(E)
@@ -560,6 +565,7 @@ export class Deck {
 
   setMode(mode) {
     if (this.mode === mode) return
+    this.flown = mode === 'wall' && this.mode === 'done'      // the deck is already gone
     this.mode = mode
     this.modeT = 0
     if (mode === 'bury') this.burst = false
@@ -607,12 +613,14 @@ export class Deck {
     this.heldFront.visible = this.heldBack.visible = false
     this.readyFired = this.still = false
     this.hover = this.hoverSoft = -1
+    this.wake()
   }
 
   /** A card taken earlier (before a reload) stays out of the deck. */
   remember(face) {
     const c = this.cards.find((k) => k.face === face)
     if (c) this.chosen = { slot: c.slot, face }
+    this.wake()
   }
 
   /** A change of mind: the card in the hand flies back into the fan. */
@@ -638,7 +646,7 @@ export class Deck {
   // ---------- frame ----------
   update(dt) {
     if (this.calm) this.modeT += this.mode === 'bury' ? 10 : 4
-    else { this.time += dt; this.modeT += dt; if (this.turnT >= 0) this.turnT += dt }
+    else { this.time += dt * this.pace; this.modeT += dt; if (this.turnT >= 0) this.turnT += dt }
     const p = this.pointer
     p.x = damp(p.x, p.tx, 3, dt)
     p.y = damp(p.y, p.ty, 3, dt)
@@ -649,7 +657,7 @@ export class Deck {
     const told = m === 'scroll' || m === 'open'
     if (told) this.tell(dt)
     const s = this.story
-    let off = 0
+    let off = 0, far = Math.abs(p.x - p.tx) + Math.abs(p.y - p.ty) > 0.001 ? 1 : 0
     for (const c of this.cards) {
       let snap = c.lag
       if (m === 'wait') { A.pos.set(0, 0, -260); A.quat.copy(c.quat); A.s = 0.001; A.bend = 0; A.fade = 0; snap = 30 }
@@ -678,7 +686,7 @@ export class Deck {
         const wait = 0.05 * c.cell
         if (t < wait) { A.pos.copy(c.pos); A.quat.copy(c.quat); A.s = c.s; A.bend = c.bend; A.fade = c.fade; snap = 1 }
         else { this.wallPose(c, A, t); snap = lerp(4.5, 26, smooth((t - 0.75) / 0.45)) }
-      } else { this.burstPose(c, A, clamp(t / 0.9)); snap = 9 }
+      } else { this.burstPose(c, A, m === 'done' || this.flown ? 1 : clamp(t / 0.9)); snap = 9 }
 
       const e = this.calm ? 1 : 1 - Math.exp(-snap * dt)
       c.pos.lerp(A.pos, e)
@@ -686,10 +694,12 @@ export class Deck {
       c.s = lerp(c.s, A.s, e)
       c.bend = lerp(c.bend, A.bend, e)
       c.fade = lerp(c.fade, A.fade, Math.min(1, e * 1.4))
+      far = Math.max(far, c.pos.distanceToSquared(A.pos))
       if (s === 1 && c.man && c.slot !== this.chosen?.slot) off = Math.max(off, c.pos.distanceToSquared(A.pos))
     }
     this.landed = told && s === 1 && off < (this.cardH * 0.02) ** 2
     this.cover = this.landed ? this.cover + dt : 0
+    this.rest = far < 0.0004 && (m === 'scroll' || m === 'done') ? this.rest + dt : 0
 
     // The reveal in the hero happens in a deep room; the fan and the held card are in sharp focus.
     const flat = told ? smooth(s * 1.4 - 0.4) : m === 'wait' ? 0 : 1
@@ -771,19 +781,23 @@ export class Deck {
     this.renderer.render(this.scene, this.camera)
   }
 
+  /** Something other than a card has changed. */
+  wake() { this.rest = 0 }
+
   /** Turn the fan face down, once. Cards can be taken before it finishes. */
   turnOver() { if (this.turnT < 0) this.turnT = 0 }
 
   start() {
     if (this.running) return
     this.running = true
+    this.wake()
     let last = performance.now()
     const loop = (now) => {
       if (!this.running) return
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       this.update(dt)
-      this.render()
+      if (this.rest < 1.5) this.render()      // a picture that stands still is not drawn again
       this.raf = requestAnimationFrame(loop)
     }
     this.raf = requestAnimationFrame(loop)

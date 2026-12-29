@@ -1,5 +1,5 @@
 // The visitor runs the follow spot. Until they do, it finds the faces by itself.
-import { $, calm, clamp, gsap, lerp, onScreen, smooth, span, touch } from '../app.js'
+import { $, calm, clamp, drift, gsap, lerp, onScreen, smooth, span, touch } from '../app.js'
 
 // Where the faces are, as fractions of the photograph.
 const FACES = [[0.227, 0.405], [0.647, 0.275], [0.975, 0.365], [0.425, 0.2]]
@@ -34,10 +34,12 @@ export function faces() {
     root.addEventListener('pointerleave', () => { mouse.on = false })
   }
 
-  let seen = false
+  let seen = false, time = 0
   onScreen(root, (on) => { seen = on })
-  if (!calm) gsap.ticker.add((time) => {
+  if (!calm) gsap.ticker.add((_, ms) => {
     if (!seen || !W) return
+    // It goes from face to face while the visitor is on the move, and rests on one when they do.
+    if (drift.awake || (time / 2.1) % 1 < 0.4) time += Math.min(ms, 50) / 1000
     // On a phone the scroll moves the light from face to face and the picture slides along.
     const pass = span(-root.getBoundingClientRect().top / H, -0.55, 0.5)
     const steps = room < -40 ? 2 : 0

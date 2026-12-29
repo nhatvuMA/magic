@@ -67,14 +67,17 @@ export function finale() {
     el.cam.style.setProperty('--edge', `${(printH * (PW / PH) * 0.04 * close) / wide}px`)
     Object.assign(el.card.style, { width: `${geo.cardW + geo.pad * 2}px`, height: `${geo.cardH + geo.pad * 2}px` })
     Object.assign(el.end.style, small ? { top: `${print[1] + printH / 2 + 22}px`, left: '' } : { top: '', left: `${print[0] + (printH * PW) / PH / 2 + w * 0.055}px` })
-    // The eyes fill a wide screen. On a phone they are a letterbox band with one eye in it.
-    const band = small ? { y: h * 0.2, h: h * 0.46 } : { y: 0, h }
+    // The eyes fill a wide screen. In a narrower window they are a letterbox band, on a phone with one eye in it.
+    const strip = w / h < 1.25
+    const band = strip ? { y: h * 0.2, h: h * 0.46 } : { y: 0, h }
     const s = Math.max(w / 1440, band.h / 810)
     const iw = 1440 * s, ih = 810 * s
-    const ix = clamp(small ? w * 0.56 - iw * PUPIL[0] : (w - iw) / 2, w - iw, 0)
+    const ix = clamp(strip ? w * 0.56 - iw * PUPIL[0] : (w - iw) / 2, w - iw, 0)
     const iy = band.y + (band.h - ih) / 2
     geo.eye = { ix, iy, iw, ih, band, px: ix + iw * PUPIL[0], py: iy + ih * PUPIL[1] }
-    el.eyes.width = w; el.eyes.height = h
+    // As sharp as the frames and the screen allow.
+    geo.fine = clamp(Math.min(devicePixelRatio || 1, 1440 / iw), 1, 2)
+    el.eyes.width = w * geo.fine; el.eyes.height = h * geo.fine
     drawEyes()
     frame(true)
   }
@@ -83,6 +86,7 @@ export function finale() {
     const im = frames[Math.round(shut)], e = geo.eye
     if (!im || !e) return
     const x = el.eyes.getContext('2d')
+    x.setTransform(geo.fine, 0, 0, geo.fine, 0, 0)
     x.clearRect(0, 0, geo.w, geo.h)
     x.save(); x.beginPath(); x.rect(0, e.band.y, geo.w, e.band.h); x.clip()
     x.drawImage(im, e.ix, e.iy, e.iw, e.ih)
@@ -137,6 +141,7 @@ export function finale() {
   let last = {}
   let told = false
   let seen = false
+  let still = { t: -1, at: 0 }     // since when the page has been standing still
   let since = 0
   trick.on(() => { if (!trick.solved) told = false })
   const set = (node, key, v) => { const id = `${node.className}${key}`; if (last[id] !== v) { last[id] = v; node.style[key] = v } }
@@ -149,11 +154,15 @@ export function finale() {
     const t = calm ? T : (T * -root.getBoundingClientRect().top) / g.travel
     const now = performance.now() / 1000
 
+    // Whoever stops before the photograph is sharp may be waiting for it. It is waiting for them.
+    if (Math.abs(t - still.t) > 0.004) still = { t, at: now }
+    flag('wait', !calm && t > -0.04 && t < 2.3 && now - still.at > 4.5)
     flag('think', t > -0.34 && t < 0.42)
     const eyes = smooth(span(t, 0.44, 0.7))
     const iris = span(t, 1.14, 1.36)
     const eyesOn = eyes > 0 && iris < 1
     set(el.eyes, 'visibility', eyesOn ? 'visible' : 'hidden')
+    flag('eyes', eyesOn)
     if (eyesOn) {
       set(el.eyes, 'opacity', eyes.toFixed(3))
       const r = lerp(Math.hypot(g.w, g.h), 7, Math.pow(iris, 0.42))

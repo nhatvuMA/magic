@@ -2,8 +2,8 @@
 
 /* Under the header every flowing chapter keeps a strip of its own colour, so its words
    never run through the links. It ends exactly where the chapter ends. */
-.shows, .bill, .conn, .about, .book { padding-top: var(--pt, 0px); }
-.shows::before, .bill::before, .conn::before, .about::before, .book::before {
+.shows, .bill, .conn, .about, .book, .foot { padding-top: var(--pt, 0px); }
+.shows::before, .bill::before, .conn::before, .about::before, .book::before, .foot::before {
   content: ''; display: block; position: sticky; top: 0; z-index: 5; height: var(--bar);
   margin: calc(var(--pt, 0px) * -1) 0 calc(var(--pt, 0px) - var(--bar)); background: inherit;
 }
@@ -20,26 +20,30 @@
 
 /* ---------- "You don't just watch the magic." ---------- */
 .touch { position: relative; height: 230vh; height: 230lvh; background: var(--black); }
-.touch-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; overflow: clip; background: var(--black); }
+.touch-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; overflow: clip; background: var(--black); }
 .touch-pic { position: absolute; inset: 0; }
 /* The photo is laid so that the two fingertips meet at --fx, --fy of the screen. */
 .touch-pic img { position: absolute; max-width: none; width: var(--w); height: auto; left: calc(var(--fx) - var(--w) * 0.489); top: calc(var(--fy) - var(--w) * 0.1259); }
-.touch-stage { --fx: 56vw; --w: max(124vw, 172vh); --fy: min(30vh, var(--w) * 0.1259); }
-.touch-say { position: absolute; left: var(--gutter); bottom: clamp(1.5rem, 5vh, 3.5rem); width: min(13ch, 92vw); font-size: clamp(3rem, 1rem + 8.6vw, 10rem); font-stretch: 60%; line-height: 0.86; text-wrap: balance; }
+.touch-stage { --fx: 56vw; --w: max(124vw, 179vh); --fy: min(30vh, var(--w) * 0.1259); }
+@media (max-aspect-ratio: 5/4) { .touch-stage { --fx: 47vw; } }
+.touch-say { position: absolute; left: var(--gutter); bottom: calc(clamp(1.5rem, 5vh, 3.5rem) + var(--under)); width: min(13ch, 92vw); font-size: clamp(3rem, 1rem + 8.6vw, 10rem); font-stretch: 60%; line-height: 0.86; text-wrap: balance; }
 .touch-light { position: absolute; left: var(--fx); top: var(--fy); width: 100px; height: 100px; margin: -50px 0 0 -50px; border-radius: 50%; background: var(--amber); transform: scale(0); will-change: transform; }
 @media (max-aspect-ratio: 4/5) {
-  .touch-stage { --fx: 50vw; --w: max(200vw, 78vh); --fy: min(27vh, var(--w) * 0.2248); }
+  .touch-stage { --fx: 50vw; --w: max(200vw, 101vh); --fy: min(27vh, var(--w) * 0.2248); }
   .touch-pic img { left: calc(var(--fx) - var(--w) * 0.5); top: calc(var(--fy) - var(--w) * 0.2248); }
   .touch-say { width: auto; right: var(--gutter); font-size: clamp(3rem, 15.4vw, 8rem); }
 }
 
 /* ---------- house lights up: what you can book ---------- */
-.shows { position: relative; z-index: 2; margin-top: -60vh; margin-top: -60lvh; background: var(--amber); color: var(--black); --focus: var(--black); --pt: clamp(4.5rem, 14vh, 9rem); padding-bottom: clamp(4rem, 12vh, 8rem); }
+/* The light fills the screen just as the first words come in, so its top edge is see-through. */
+.shows { position: relative; z-index: 2; --pt: clamp(4.5rem, 14vh, 9rem); margin-top: calc(-60vh - var(--pt)); margin-top: calc(-60lvh - var(--pt)); background: linear-gradient(transparent var(--pt), var(--amber) 0); color: var(--black); --focus: var(--black); padding-bottom: clamp(4rem, 12vh, 8rem); }
+.shows::before { background: var(--amber); opacity: 0; }
+.shows[data-under]::before { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .touch { height: auto; }
   .touch-stage { position: relative; }
   .touch-light { display: none; }
-  .shows { margin-top: 0; }
+  .shows { margin-top: 0; background: var(--amber); }
 }
 .shows-top { display: grid; grid-template-columns: auto minmax(20rem, 1fr); gap: 1.5rem clamp(2rem, 5vw, 5rem); align-items: end; }
 .shows-top h2 { font-size: clamp(2.5rem, 1rem + 4.6vw, 5.75rem); max-width: 9em; }
@@ -75,6 +79,8 @@ blockquote { font-size: clamp(1.6rem, 0.95rem + 1.75vw, 2.75rem); font-weight: 7
 /* ---------- the visitor runs the follow spot ---------- */
 .faces { position: relative; z-index: 2; height: 100vh; height: 100svh; min-height: 34rem; overflow: hidden; overflow: clip; background: #06002a; }
 .faces-pic { position: absolute; inset: 0; }
+/* Behind the header, as over the film. */
+.faces::before { content: ''; position: sticky; top: 0; z-index: 1; display: block; height: 9rem; margin-bottom: -9rem; pointer-events: none; background: linear-gradient(rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.62) 35%, transparent); }
 .faces-pic img { position: absolute; left: 0; max-width: none; will-change: transform; }
 .faces-lit { clip-path: circle(0px at 50% 30%); }
 .faces h2 { position: absolute; left: var(--gutter); bottom: clamp(1.75rem, 6vh, 4rem); font-size: clamp(2.5rem, 1rem + 5.4vw, 7rem); font-stretch: 58%; line-height: 0.88; pointer-events: none; }
@@ -144,7 +150,7 @@ blockquote { font-size: clamp(1.6rem, 0.95rem + 1.75vw, 2.75rem); font-weight: 7
 }
 
 /* ---------- footer ---------- */
-.foot { position: relative; z-index: 2; background: var(--black); padding-block: clamp(4rem, 14vh, 9rem) 2rem; }
+.foot { position: relative; z-index: 2; background: var(--black); --pt: clamp(4rem, 14vh, 9rem); padding-bottom: 2rem; }
 .foot-bye { font-size: clamp(2.75rem, 1rem + 8vw, 10rem); font-stretch: 58%; line-height: 0.88; }
 .foot-card { margin-top: 1.25rem; }
 .foot-row { margin-top: clamp(3rem, 10vh, 7rem); display: flex; flex-wrap: wrap; gap: 1.5rem 4rem; justify-content: space-between; align-items: end; }

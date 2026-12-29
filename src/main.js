@@ -5,7 +5,8 @@ import './styles/page.css'
 import './styles/finale.css'
 import './styles/book.css'
 import './styles/plain.css'
-import { calm, gsap, ScrollTrigger } from './app.js'
+import './styles/contrast.css'
+import { calm, gsap, ScrollTrigger, wait } from './app.js'
 import { turns } from './lib/turn.js'
 import { spreads } from './lib/spread.js'
 import { forget } from './lib/fit.js'
@@ -52,7 +53,8 @@ page.dataset.ready = ''
 
 // Sections that measure themselves, from the top of the page down.
 const measure = () => { poster.layout(); crowd.layout(); web.layout(); last.layout(); ScrollTrigger.refresh(); header.read(); photo.read() }
-const ready = Promise.all([fonts, portrait]).then(() => { first.layout() })
+// A slow line does not keep anyone in the dark: after a moment the page opens with what it has.
+const ready = Promise.race([Promise.all([fonts, portrait]), wait(2500)]).then(() => { first.layout() })
 opening(ready, (instant) => first.open(instant)).then(measure)
 // Lines are fitted to the letter, so measure again whenever the typeface turns up.
 const again = () => { forget(); first.layout(); measure() }

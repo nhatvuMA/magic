@@ -1,6 +1,6 @@
 // Connections. Loose threads across the whole wall draw together until they are two hands
 // meeting at the fingertips. The visitor's pointer is one more knot in the web.
-import { $, calm, gsap, lerp, onScreen, phone, smooth, span, touch } from '../app.js'
+import { $, calm, drift, gsap, lerp, onScreen, phone, smooth, span, touch } from '../app.js'
 import { Line } from '../lib/fit.js'
 import { send, posts, EMAIL, copyText } from '../lib/send.js'
 
@@ -52,15 +52,17 @@ export function connections() {
     W = root.clientWidth; H = root.clientHeight
     dpr = Math.min(devicePixelRatio || 1, 2)
     canvas.width = W * dpr; canvas.height = H * dpr
-    const g = parseFloat(getComputedStyle($('.conn-in', root)).paddingLeft)
-    const size = line.size(W - g * 2, innerHeight * 0.3)
+    // On a very wide screen the words keep to a column in the middle. The threads do not.
+    const column = $('.conn-in', root), from = column.offsetLeft
+    const g = parseFloat(getComputedStyle(column).paddingLeft)
+    const size = line.size(column.clientWidth - g * 2, innerHeight * 0.3)
     nameBox.style.fontSize = `${size}px`
-    line.set(W - g * 2, size)
+    line.set(column.clientWidth - g * 2, size)
     const small = phone() || innerWidth < 960
     const say = $('.conn-say', root)
     const top = nameBox.offsetTop + nameBox.offsetHeight
-    text = { x: say.offsetLeft - 30, y: say.offsetTop + parseFloat(getComputedStyle(say).paddingTop) - 30, r: say.offsetLeft + say.offsetWidth + 30, b: say.offsetTop + say.offsetHeight + 120 }
-    const left = small ? g * 0.5 : say.offsetLeft + say.offsetWidth + W * 0.035
+    text = { x: from + say.offsetLeft - 30, y: say.offsetTop + parseFloat(getComputedStyle(say).paddingTop) - 30, r: from + say.offsetLeft + say.offsetWidth + 30, b: say.offsetTop + say.offsetHeight + 120 }
+    const left = small ? g * 0.5 : from + say.offsetLeft + say.offsetWidth + W * 0.035
     // On a phone the drawing sits between the title and the words.
     const gapEnd = say.offsetTop + parseFloat(getComputedStyle(say).paddingTop)
     const bw = small ? W - g : W * 1.02 - left
@@ -82,7 +84,7 @@ export function connections() {
       nodes.filter((m) => m !== n).map((m) => [Math.hypot((m.u - n.u) * W, (m.v - n.v) * H), m]).sort((a, b) => a[0] - b[0]).slice(0, 3)
         .forEach(([, m]) => { const id = n.i < m.i ? `${n.i}-${m.i}` : `${m.i}-${n.i}`; if (!seen.has(id)) { seen.add(id); web.push([n, m]) } })
     }
-    draw(performance.now() / 1000)
+    draw()
   }
 
   const over = (x, y) => x > text.x && x < text.r && y > text.y && y < text.b
@@ -92,7 +94,9 @@ export function connections() {
     root.addEventListener('pointerleave', () => { mouse.want = 0 })
   }
 
-  function draw(t) {
+  let ring = 0                 // the light going out from where they touch, in seconds
+  function draw() {
+    const t = drift.time
     // The hands are whole once they are well in view, and always by the time the chapter fills
     // the screen, which is where the menu link lands.
     const vh = innerHeight
@@ -136,7 +140,7 @@ export function connections() {
       const h = hand[TOUCH]
       ctx.beginPath(); ctx.arc(h.x, h.y, 11 * box.k * spark, 0, 7); ctx.fill()
       if (!calm) {
-        const pulse = (t % 2.6) / 2.6
+        const pulse = ring / 2.6
         ctx.globalAlpha = (1 - pulse) * 0.9 * spark; ctx.lineWidth = 2
         ctx.beginPath(); ctx.arc(h.x, h.y, (11 + pulse * 74) * box.k, 0, 7); ctx.stroke()
         ctx.globalAlpha = 1
@@ -154,8 +158,14 @@ export function connections() {
   }
 
   let seen = false
-  onScreen(root, (on) => { seen = on; if (on && box) draw(performance.now() / 1000) })
-  if (!calm) gsap.ticker.add((t) => { if (seen && box) draw(t) })
+  onScreen(root, (on) => { seen = on; if (on && box) draw() })
+  if (!calm) gsap.ticker.add((_, ms) => {
+    if (!seen || !box || (!drift.pace && !ring)) return
+    // The last ring still goes all the way out. Then everything hangs still.
+    ring += Math.min(ms, 50) / 1000
+    if (ring >= 2.6 || (!drift.awake && !ring)) ring = 0
+    draw()
+  })
 
   // ---------- the waitlist ----------
   const form = $('.wait', root), input = $('input', form), note = $('.note', form), button = $('button', form)

@@ -38,8 +38,9 @@ Vercel recognizes the project (Vite) and needs no settings. `vercel.json` does t
 | `src/lib/place.js` | Keeps the visitor's place when a phone is turned |
 | `src/styles/base.css` | Colors, type sizes and buttons |
 | `src/styles/plain.css` | The page for browsers where the script never arrives |
+| `src/styles/contrast.css` | High contrast themes |
 | `public/video/` | `film.mp4` is his film, with sound. `loop.mp4` and `loop-m.mp4` are the silent cuts for wide and upright screens |
 
 The typeface is Science Gothic, free to use (license in `public/fonts`). Photos, films and the logo belong to Caesar.
 
-With reduced motion switched on, nothing flies, nothing scrolls by itself and the film waits for a click. Everything works from the keyboard.
+Whatever drifts by itself comes to rest a few seconds after the last scroll or pointer movement, and the film has a pause button. With reduced motion switched on, nothing flies, nothing scrolls by itself and the film waits for a click. Everything works from the keyboard.

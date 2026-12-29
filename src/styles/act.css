@@ -4,17 +4,23 @@
 #film { top: 238vh; top: 238svh; }
 .stage {
   --disc-r: min(41vh, 29vw); --disc-y: 49.5%;
-  position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; overflow: clip;
+  position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; overflow: clip visible;
   background: var(--blue); isolation: isolate;
 }
 .stage > * { position: absolute; }
-.stage-dark { inset: 0; background: var(--black); opacity: 0; }
+/* Everything is laid out for the smaller screen. Light, cards and colour go on below it, so a
+   phone that hides its bars finds more stage there and not a black strip. */
+.stage::before { content: ''; position: absolute; inset: 100% 0 auto; height: var(--under); background: inherit; }
+/* Behind the header, so the bright frames of the film never swallow its links. */
+.stage::after { content: ''; position: absolute; inset: 0 0 auto; height: 9rem; z-index: 14; pointer-events: none; background: linear-gradient(rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.62) 35%, transparent); opacity: 0; transition: opacity 0.4s; }
+.stage[data-zone='film']::after { opacity: 1; }
+.stage-dark { inset: 0 0 calc(var(--under) * -1); background: var(--black); opacity: 0; }
 .disc {
   left: 50%; top: var(--disc-y); width: calc(var(--disc-r) * 2); height: calc(var(--disc-r) * 2);
   margin: calc(var(--disc-r) * -1) 0 0 calc(var(--disc-r) * -1);
   border-radius: 50%; background: var(--amber); will-change: transform;
 }
-.deck-back, .deck-front { inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.deck-back, .deck-front { inset: 0 0 auto; width: 100%; height: calc(100% + var(--under)); pointer-events: none; }
 .him { inset: 0; pointer-events: none; }
 .him img {
   position: absolute; left: 50%; bottom: -19%; height: 109%; width: auto; max-width: none;
@@ -48,6 +54,7 @@
 .alibi p:last-child { left: calc(50% + var(--disc-r) + 1.75rem); max-width: 13.5ch; }
 .stage[data-beat='1'] .alibi p:first-child, .stage[data-beat='2'] .alibi p { clip-path: inset(-10% -4% -10% 0); transition: clip-path 0.5s var(--ease); }
 
+.pick, .sign, .cue-light { --focus: var(--black); }
 .pick { inset: 0; z-index: 7; pointer-events: none; color: var(--black); text-align: center; }
 .pick-say { position: absolute; left: 50%; top: calc(49.5% - var(--disc-r) * 0.8); width: calc(var(--disc-r) * 1.8); transform: translateX(-50%); }
 .pick-say h2 { font-size: calc(var(--disc-r) * 0.35); font-stretch: 66%; line-height: 0.84; }
@@ -73,12 +80,12 @@
 .sign-do { grid-column: 3; justify-self: start; width: min(19rem, 88%); padding-left: 1.5rem; pointer-events: auto; display: grid; gap: 0.5rem; justify-items: start; }
 
 .stop { display: inline-block; }
-/* There is more below. The full stop of the sentence keeps dropping off. */
+/* There is more below. The full stop of the sentence drops off, twice, then the words wait. */
 .cue { font-weight: 640; font-size: clamp(1.125rem, 0.85rem + 0.45vw, 1.625rem); line-height: 1.3; white-space: nowrap; text-decoration: none; opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s 0.25s; }
 .cue::before { content: ''; position: absolute; inset: -0.7rem -1rem; }
 .cue i { display: inline-block; font-style: normal; }
-.stage[data-wait] .cue { opacity: 1; visibility: visible; transition: opacity 0.6s, visibility 0s; }
-.stage[data-wait] .cue i { animation: drop 2.6s 0.9s infinite; }
+:is(.stage, .fin)[data-wait] .cue { opacity: 1; visibility: visible; transition: opacity 0.6s, visibility 0s; }
+:is(.stage, .fin)[data-wait] .cue i { animation: drop 2.6s 0.9s 2; }
 @keyframes drop { 0%, 34% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } 58% { transform: translateY(2.6em) rotate(50deg); opacity: 1; } 59%, 88% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
 @media (hover: hover) { .cue:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.28em; } }
 .cue-light { left: 50%; top: calc(var(--disc-y) + var(--disc-r) * 0.7); transform: translateX(-50%); z-index: 8; color: var(--black); }
@@ -89,6 +96,14 @@
 
 .film { z-index: 12; background: var(--black); opacity: 0; visibility: hidden; overflow: hidden; }
 .film video { width: 100%; height: 100%; object-fit: cover; }
+/* On a wide screen in line with the words below it, on a phone in the corner of the picture. */
+.film-halt { position: absolute; right: var(--gutter); bottom: 0.75rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 50%; background: rgb(0 0 0 / 0.6); color: var(--white); --focus: var(--white); }
+.film-halt:focus-visible { border-radius: 50%; }
+.film-halt svg { width: 1.35rem; height: 1.35rem; }
+.film-halt .bars { stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; }
+.film-halt .play { fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.film-halt.is-paused .bars, .film-halt:not(.is-paused) .play { display: none; }
+@media (hover: hover) { .film-halt:hover { background: var(--white); color: var(--black); } }
 .film.is-whole { left: 0 !important; width: 100% !important; }
 .film.is-whole video { object-fit: contain; }
 .film-bar { left: 0; right: 0; bottom: 0; height: 5.5rem; z-index: 13; padding-inline: var(--gutter); display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
@@ -129,8 +144,10 @@
   .stage:not([data-inked]) [data-clear] { visibility: visible; opacity: 0.45; pointer-events: none; }
 
   .cue-light { top: calc(var(--disc-y) + var(--disc-r) * 0.72); }
-  .stage[data-phase='done'] .cue-light { top: auto; bottom: clamp(2.6rem, 9vh, 5rem); }
+  /* Low on the screen, but never below the light: black on blue cannot be read. */
+  .stage[data-phase='done'] .cue-light { top: auto; bottom: max(clamp(2.6rem, 9vh, 5rem), 100% - var(--pick-top, 0px) - var(--disc-r) * 1.86); }
   .film-bar { height: 5rem; justify-content: center; gap: 0; }
+  .film-halt { right: 0.75rem; }
   .film-bar .for-wide { display: none; }
   /* The button makes room when the words come. */
   .film-bar .cue { max-width: 0; margin-left: 0; transition: opacity 0.25s, max-width 0.5s var(--ease), margin 0.5s var(--ease); }
@@ -141,13 +158,26 @@
   .stage { --disc-r: min(38vh, 62vw); --disc-y: 38%; }
   .alibi p, .alibi p:first-child, .alibi p:last-child { max-width: 34ch; }
 }
-/* Nearly square windows: a smaller light leaves room for the words beside it. */
-@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+/* Nearly square windows and tablets: a smaller light leaves room for the words beside it. */
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 3/2) {
   .stage { --disc-r: min(41vh, 24vw); }
   .pick-say .lead { font-size: 1.125rem; max-width: 15ch; }
   .on-bury { margin-top: 0; }
   .hero-do .btn { min-height: 2.75rem; padding: 0.6rem 1rem; font-size: 1rem; }
   .alibi { font-size: 1.35rem; }
+}
+/* A small tablet held upright, just wide enough for this layout. */
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 9/10) {
+  .sign-do { width: auto; padding: 0 var(--gutter) 0 1rem; }
+  .sign-do .btn { padding-inline: 1rem; font-size: 1rem; }
+  .sign-do .sign-links { display: grid; justify-items: start; }
+}
+@media (min-aspect-ratio: 4/5) and (max-width: 52rem) and (min-height: 30.01rem) { .hero-do .btn { padding-inline: 0.75rem; } }
+/* The narrowest phones: button and hint share the bar without touching its ends. */
+@media (max-width: 23.99rem) {
+  .film-bar .btn, .film-bar .cue { font-size: 1rem; }
+  .film-bar .btn { padding-inline: 1.1rem; }
+  .stage[data-wait] .film-bar .cue { margin-left: 1rem; }
 }
 /* A phone on its side. */
 @media (min-aspect-ratio: 4/5) and (max-height: 30rem) {
@@ -165,6 +195,28 @@
   .plant img { width: 7.5rem; border-width: 5px; }
   .stage .plant figcaption { display: none; }
   .film-bar { height: 4.25rem; }
+}
+/* The same when a page is enlarged to twice its size. */
+@media (min-aspect-ratio: 4/5) and (min-width: 31.01rem) and (max-height: 30rem) {
+  .stage { --disc-r: min(41vh, 20.5vw); }
+  .hero-copy, .hero-side { top: calc(var(--bar) + 0.25rem); }
+  .hero-side { width: max-content; }
+  .hero-do .btn, .hero-do .link { font-size: 1rem; }
+  .hero-do .btn { min-height: 2.75rem; padding: 0.6rem 1rem; }
+}
+@media (min-aspect-ratio: 4/5) and (min-width: 31.01rem) and (max-height: 23rem) {
+  .hero-copy .role { font-size: 1.3125rem; }
+  .hero-copy .what { font-size: 0.875rem; }
+}
+/* And at four times its size, where there is only room for what he does and the way to book it. */
+@media (min-aspect-ratio: 4/5) and (max-width: 31rem) and (max-height: 30rem) {
+  .stage[data-zone='hero'] :is(.him, .name-line, .disc, .hero-side) { visibility: hidden; }
+  .hero-copy { top: var(--bar); width: auto; right: var(--gutter); }
+  .hero-copy .role { font-size: 1.125rem; }
+  .hero-copy .what { margin-top: 0.3rem; font-size: 1rem; line-height: 1.25; }
+  .hero-do-m { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.4rem; }
+  .hero-do-m > * { font-size: 1rem; }
+  .hero-do-m .btn { min-height: 2.75rem; padding: 0.5rem 0.8rem; }
 }
 /* Most phones, once the browser has taken its share: one line for what he is. */
 @media (max-aspect-ratio: 4/5) and (max-height: 44rem) {
@@ -212,9 +264,11 @@
 .stage > .deck-front { z-index: 5; }
 .stage[data-zone='film'] .stage-dark { opacity: 1; z-index: 4; }
 .film.is-on { opacity: 1; visibility: visible; transition: opacity 0.25s; }
+.stage[data-rolling] .deck-front, .stage[data-rolling] .deck-back { visibility: hidden; transition: visibility 0s 0.5s; }
 .sign-links { display: flex; gap: 1.5rem; }
 .held { font-size: clamp(2rem, 1.1rem + 2vw, 3.25rem); font-stretch: 60%; margin-bottom: 0.9rem; }
-.stage[data-phase='sign']:not([data-inked]) .hint path { stroke-dasharray: 1; animation: ghost 3.2s var(--ease) infinite; }
+/* Somebody has signed here before, very faintly. */
+.stage[data-phase='sign']:not([data-inked]) .hint path { stroke-dasharray: 1; animation: ghost 1.9s 0.15s var(--ease) backwards; }
 .stage[data-inked] .hint { opacity: 0 !important; }
 .stage:not([data-inked]) [data-clear] { visibility: hidden; }
-@keyframes ghost { 0% { stroke-dashoffset: 1; } 55%, 80% { stroke-dashoffset: 0; opacity: 0.2; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes ghost { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

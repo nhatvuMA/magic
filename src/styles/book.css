@@ -67,4 +67,6 @@
   .book-say .lead { max-width: 40ch; }
   .form { margin-inline: calc(var(--gutter) * -0.45); }
 }
+/* Here the card is too narrow for two questions on one line. */
+@media (min-width: 60rem) and (max-width: 73rem) { .row-date { grid-template-columns: 1fr; } }
 @media (max-width: 32rem) { .row, .row-date { grid-template-columns: 1fr; } .form-end .btn { width: 100%; } }

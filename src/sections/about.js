@@ -42,7 +42,7 @@ export function about() {
     if (!seen) return
     const vw = document.documentElement.clientWidth, vh = innerHeight
     const top = next.getBoundingClientRect().top
-    const p = span(top, vh * 1.7, vh * 1.02)
+    const p = span(top, vh * 1.5, vh * 1.02)      // not before the whole row has been on screen
     if (p <= 0 || top <= 1) { hide(); return }
     if (!shown) { shown = true; room.style.visibility = 'visible' }
     // It turns over first: narrow to nothing, then wide again with its back to us.

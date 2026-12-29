@@ -18,6 +18,7 @@
   --white: #fff;
 
   --gutter: clamp(1.25rem, 4.2vw, 4rem);
+  --under: 0px;           /* the strip a phone browser gives back when its bars slide away */
   --bar: 4.75rem;
   --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
   --snap: cubic-bezier(0.7, 0, 0.15, 1);
@@ -27,6 +28,8 @@
   --t-head: clamp(2.5rem, 1.2rem + 5.4vw, 6rem);
   --t-small: 1rem;
 }
+
+@supports (height: 100svh) { :root { --under: calc(100lvh - 100svh); } }
 
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
@@ -59,6 +62,8 @@ legend { padding: 0; }
 [hidden] { display: none !important; }
 
 :focus-visible { outline: 3px solid var(--focus, var(--amber)); outline-offset: 4px; border-radius: 4px; }
+/* Whatever takes the focus stays clear of the header. */
+main :is(a, button, input, textarea), .foot a { scroll-margin-top: calc(var(--bar) + 1rem); }
 /* Places the page moves focus to. They are not controls, so they get no ring. */
 [tabindex='-1']:focus { outline: none; }
 ::selection { background: var(--amber); color: var(--black); }
@@ -114,5 +119,5 @@ p { text-wrap: pretty; }
 .wrap { width: 100%; max-width: 100rem; margin-inline: auto; padding-inline: var(--gutter); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }

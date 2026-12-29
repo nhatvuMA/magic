@@ -53,9 +53,14 @@ export function nav() {
     if (!menu.hidden) show(false)
     // The browser's Back button returns them to the exact place they left.
     history.replaceState({ y: scrollY }, '')
-    history.pushState({}, '', id === 'top' ? location.pathname + location.search : `#${id}`)
+    const hash = id === 'top' ? '' : `#${id}`
+    if (hash !== location.hash) history.pushState({}, '', location.pathname + location.search + hash)
     const y = target.dataset.land ? target.offsetTop + Number(target.dataset.land) * innerHeight : null
+    // Some places have a pace of their own, in seconds for every screen on the way there.
+    const pace = Number(target.dataset.pace)
+    const far = Math.abs(target.getBoundingClientRect().top) / innerHeight
     goTo(y ?? target, {
+      ...(pace && { duration: Math.max(0.8, far * pace), easing: (t) => (t + t * t * (3 - 2 * t)) / 2 }),
       // One frame later, when the chapter it lands on has switched itself on.
       done: () => requestAnimationFrame(() => {
         const into = (target.dataset.into && $(target.dataset.into)) || target.querySelector('[data-focus]') || target

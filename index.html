@@ -9,7 +9,7 @@
   root.className = 'js is-opening'
   function plain() { if (!root.hasAttribute('data-ready')) root.className = '' }
   addEventListener('error', function (e) { if (e.target === window || e.target.tagName === 'SCRIPT') plain() }, true)
-  setTimeout(plain, 12000)
+  setTimeout(plain, 8000)
 })(document.documentElement)
 </script>
 <title>Caesar | Magician and mentalist in Houston</title>
@@ -48,7 +48,7 @@
   </div>
   <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
 </header>
-<nav id="menu" aria-label="Menu" hidden>
+<nav id="menu" aria-label="Menu" hidden data-lenis-prevent>
   <a class="display" href="#film">Film</a><a class="display" href="#events">Your event</a><a class="display" href="#about">About</a><a class="display" href="#connections">Connections</a>
   <p><a class="btn" href="#book">Check your date</a><a class="link" href="mailto:info@caesarmagic.com">info@caesarmagic.com</a><a class="link" href="tel:+18324952427">832.495.2427</a></p>
 </nav>
@@ -93,7 +93,7 @@
       <div class="sign-say"><p class="display held">Don’t tell me what it is.</p><p data-sign-note>Sign it, so there’s only one like it. A scribble will do. It isn’t binding.</p></div>
       <div class="sign-do"><button class="btn btn-black" type="button" data-give>Give it back</button><p class="sign-links"><button class="link" type="button" data-swap>Take another</button><button class="link" type="button" data-clear>Clear it</button></p><p class="small">Your signature stays in this browser. It is never sent.</p></div>
     </div>
-    <div class="film"><video muted playsinline preload="none" aria-label="Caesar’s film: guests laughing, clapping and staring while he performs" data-film="/video/film.mp4" data-loop="/video/loop.mp4" data-loop-phone="/video/loop-m.mp4" data-poster="/img/film.webp" data-poster-phone="/img/film-m.webp" data-still="/img/film-still.webp" data-still-phone="/img/film-still-m.webp"></video></div>
+    <div class="film"><video muted playsinline preload="none" aria-label="Caesar’s film: guests laughing, clapping and staring while he performs" data-film="/video/film.mp4" data-loop="/video/loop.mp4" data-loop-phone="/video/loop-m.mp4" data-poster="/img/film.webp" data-poster-phone="/img/film-m.webp" data-still="/img/film-still.webp" data-still-phone="/img/film-still-m.webp"></video><button class="film-halt" type="button" data-halt aria-label="Pause the film"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M8.5 5v14M15.5 5v14"/><path class="play" d="M8 4.5 20 12 8 19.5z"/></svg></button></div>
     <div class="film-bar"><p class="for-wide">The whole film takes 49 seconds.</p><button class="btn btn-white" type="button" data-sound>Play with sound</button><a class="cue" href="#part">Keep scrolling<i>.</i></a></div>
   </div>
 </section>
@@ -227,6 +227,7 @@
 </section>
 
 <section class="fin" id="card" data-nav="white" aria-label="Your card">
+  <i class="mark" id="found" data-into=".fin-end h2" data-pace="2.2"></i>
   <div class="fin-stage">
     <p class="fin-think display"></p>
     <canvas class="fin-eyes" aria-hidden="true"></canvas>
@@ -237,6 +238,7 @@
       <img class="fin-hand" src="/img/finale-hand.webp" width="640" height="540" loading="lazy" decoding="async" alt="">
     </div></div>
     <i class="fin-dot"></i>
+    <a class="cue fin-cue" href="#found">Keep scrolling<i>.</i></a>
     <div class="fin-end">
       <p class="fin-same">Same photo.</p>
       <h2 class="display">You become part of it.</h2>

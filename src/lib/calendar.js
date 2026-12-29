@@ -36,11 +36,14 @@ export function calendar(field) {
   const body = pop.querySelector('tbody')
   const title = pop.querySelector('.cal-title')
   const back = pop.querySelector('[data-step="-1"]')
+  const on = pop.querySelector('[data-step="1"]')
 
   function draw() {
     const y = view.getFullYear(), m = view.getMonth()
     title.textContent = `${MONTHS[m]} ${y}`
-    back.disabled = y === today.getFullYear() && m === today.getMonth()
+    const first = y === today.getFullYear() && m === today.getMonth()
+    if (first && document.activeElement === back) on.focus({ preventScroll: true })      // a button that switches off must not take the focus with it
+    back.disabled = first
     const lead = new Date(y, m, 1).getDay()
     const total = new Date(y, m + 1, 0).getDate()
     let html = '<tr>' + '<td></td>'.repeat(lead)
@@ -77,7 +80,7 @@ export function calendar(field) {
     focus = d
     view = new Date(d.getFullYear(), d.getMonth(), 1)
     draw()
-    body.querySelector('[tabindex="0"]')?.focus({ preventScroll: true })
+    body.querySelector('[tabindex="0"]')?.focus()      // the page follows if the day is off the screen
   }
 
   toggle.addEventListener('click', () => show(!open, true))

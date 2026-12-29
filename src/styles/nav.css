@@ -1,10 +1,10 @@
 .nav {
   position: fixed; inset: 0 0 auto; z-index: 90; height: var(--bar);
   display: flex; align-items: center; gap: 1.25rem; padding-inline: var(--gutter);
-  color: var(--white); transition: color 0.35s; pointer-events: none;
+  color: var(--white); --focus: var(--white); transition: color 0.35s; pointer-events: none;
 }
 .nav > * { pointer-events: auto; }
-.nav[data-tone='black'] { color: var(--black); }
+.nav[data-tone='black'] { color: var(--black); --focus: var(--black); }
 .nav-home { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; min-height: 2.75rem; }
 .nav-home svg { height: 2.1rem; width: auto; flex: none; aspect-ratio: 717 / 1021; fill: currentColor; }
 .nav-word { display: flex; font-size: 1.75rem; line-height: 1; font-weight: 900; font-variation-settings: 'CTRS' 85; white-space: pre; visibility: hidden; }
@@ -22,7 +22,7 @@
 .nav.is-booking .nav-do { opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s 0.25s; }
 .nav.is-booking .nav-do * { visibility: hidden; transition: visibility 0s 0.25s; }
 /* The open menu is blue, whatever lies under it. */
-.nav.is-open { color: var(--white); }
+.nav.is-open { color: var(--white); --focus: var(--white); }
 .nav.is-open .nav-book { --bg: var(--white); --ink: var(--black); }
 /* The photograph waits here until the end. */
 .nav-do { position: relative; display: flex; }
@@ -36,10 +36,15 @@
 .nav-tip.is-on { opacity: 1; visibility: visible; transition: opacity 0.2s; }
 .nav-toggle { display: none; min-height: 2.75rem; padding-inline: 0.5rem; font-weight: 600; }
 
-#menu { position: fixed; inset: 0; z-index: 80; background: var(--blue); color: var(--white); display: grid; align-content: end; padding: var(--bar) var(--gutter) 2.5rem; }
+#menu { position: fixed; inset: 0; z-index: 80; background: var(--blue); color: var(--white); display: grid; align-content: safe end; overflow-y: auto; overscroll-behavior: contain; padding: var(--bar) var(--gutter) 2.5rem; }
 #menu > a { display: block; padding: 0.35rem 0; font-size: clamp(2.5rem, 11.8vw, 5rem); text-decoration: none; }
 #menu p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin-top: 1.5rem; }
 
+@media (max-height: 30rem) {
+  #menu { padding-bottom: 1rem; }
+  #menu > a { font-size: min(11.8vw, 11.5vh); padding: 0.1rem 0; }
+  #menu p { margin-top: 0.75rem; }
+}
 @media (max-width: 59.99rem) {
   .nav { --bar: 4.25rem; gap: 0.75rem; }
   .nav-links { display: none; }

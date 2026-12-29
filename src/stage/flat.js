@@ -51,7 +51,7 @@ export class FlatDeck {
     const w = (this.w = this.stage.clientWidth), h = (this.h = this.stage.clientHeight)
     const dpr = Math.min(devicePixelRatio || 1, 2)
     this.front.width = w * dpr
-    this.front.height = h * dpr
+    this.front.height = Math.max(h, this.front.clientHeight) * dpr
     this.portrait = w / h < 0.8
     // The same fan as the 3D one.
     const p = this.portrait
@@ -70,7 +70,7 @@ export class FlatDeck {
     const f = this.fan, x = this.x
     if (!f) return
     x.setTransform(f.dpr, 0, 0, f.dpr, 0, 0)
-    x.clearRect(0, 0, this.w, this.h)
+    x.clearRect(0, 0, this.w, this.front.height)
     if (this.mode !== 'scroll') return
     // It opens card by card with the scroll.
     const shown = Math.round(this.reach * this.N)
