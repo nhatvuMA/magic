@@ -117,7 +117,11 @@ export function act() {
       deck.fanAt = h / 2 - y
       $('.fan-hit', stage).style.top = `${y - card * 0.75}px`
       deck.room = { top: $('.sign-say', stage).offsetTop + $('.sign-say', stage).offsetHeight + 14, bottom: $('.sign-do', stage).offsetTop - 16 }
-    } else $('.fan-hit', stage).style.top = ''
+    } else {
+      $('.fan-hit', stage).style.top = ''
+      const words = $('.on-idle', stage)
+      deck.words = words.offsetTop + words.offsetHeight
+    }
     // Where the words are, so the flying cards can stay out of the way.
     const at = stage.getBoundingClientRect()
     deck.clear = [...$$('[data-clear-of]', stage)].filter((n) => n.offsetWidth).map((n) => { const b = n.getBoundingClientRect(); return { x: b.left - at.left, y: b.top - at.top, w: b.width, h: b.height } })

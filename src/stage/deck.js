@@ -179,6 +179,7 @@ export class Deck {
     this.chosen = null      // { slot, face }
     this.turnT = calm ? 9 : -1  // the fan arrives face up and turns over once, in a wave
     this.room = null        // { top, bottom }: space for the held card, when the words need the rest
+    this.words = 0          // where the words above the fan end, on a wide screen
     this.listeners = {}
 
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas: front, alpha: true, antialias: false /* the shader draws its own soft edges */, powerPreference: 'high-performance' }))
@@ -617,7 +618,11 @@ export class Deck {
 
   // ---------- the pick ----------
   /** Height of the middle of the fan, measured from the centre of the stage. */
-  fanY() { return this.portrait ? this.fanAt ?? -this.h * 0.2 + this.cardH * 0.5 : -this.h * 0.325 + this.cardH * 0.5 }
+  fanY() {
+    if (this.portrait) return this.fanAt ?? -this.h * 0.2 + this.cardH * 0.5
+    // Low enough that a card looking out of the fan does not touch the words.
+    return Math.min(-this.h * 0.325 + this.cardH * 0.5, this.h / 2 - this.words - 10 - this.cardH * 0.86)
+  }
 
   /** Which card in the fan is under this point (page pixels). Returns a slot or -1. */
   slotAt(px, py, loose = false) {
@@ -731,12 +736,12 @@ export class Deck {
       } else { this.burstPose(c, A, m === 'done' || this.flown ? 1 : clamp(t / 0.9)); snap = 9 }
 
       const e = this.calm ? 1 : 1 - Math.exp(-snap * dt)
+      far = Math.max(far, c.pos.distanceToSquared(A.pos))      // before the step: with reduced motion a card arrives in one
       c.pos.lerp(A.pos, e)
       c.quat.slerp(A.quat, e)
       c.s = lerp(c.s, A.s, e)
       c.bend = lerp(c.bend, A.bend, e)
       c.fade = lerp(c.fade, A.fade, Math.min(1, e * 1.4))
-      far = Math.max(far, c.pos.distanceToSquared(A.pos))
       if (s === 1 && c.man && c.slot !== this.chosen?.slot) off = Math.max(off, c.pos.distanceToSquared(A.pos))
     }
     this.landed = told && s === 1 && off < (this.cardH * 0.02) ** 2

@@ -49,7 +49,7 @@
 /* The photograph, in plain sight before anyone picks. */
 .plant { left: var(--gutter); top: calc(var(--bar) + 7vh); width: min(15.5rem, 19vw); z-index: 4; }
 .plant img { width: 11.5rem; max-width: 76%; height: auto; border: 7px solid var(--white); rotate: -4deg; }
-.plant figcaption { margin-top: 1.5rem; }
+.plant figcaption { margin-top: 1.5rem; text-wrap: balance; }
 /* Said once, large, while it hangs where he stood. */
 .alibi { inset: 0; z-index: 4; pointer-events: none; font-size: clamp(1.4rem, 0.55rem + 1.75vw, 2.4rem); font-weight: 800; font-stretch: 66%; line-height: 1.05; }
 .alibi p { position: absolute; top: 47.5%; width: calc(50vw - var(--disc-r) - var(--gutter) - 1.75rem); translate: 0 -50%; text-wrap: balance; clip-path: inset(-10% 100% -10% 0); transition: clip-path 0.3s; }
@@ -59,11 +59,11 @@
 
 .pick, .sign, .cue-light { --focus: var(--black); }
 .pick { inset: 0; z-index: 7; pointer-events: none; color: var(--black); text-align: center; }
-.pick-say { position: absolute; left: 50%; top: calc(49.5% - var(--disc-r) * 0.8); width: calc(var(--disc-r) * 1.8); transform: translateX(-50%); }
+.pick-say { position: absolute; left: 50%; top: calc(49.5% - var(--disc-r) * 0.85); width: calc(var(--disc-r) * 1.8); transform: translateX(-50%); }
 .pick-say h2 { font-size: calc(var(--disc-r) * 0.35); font-stretch: 66%; line-height: 0.84; }
 .pick-say p { margin: 0.7rem auto 0; max-width: 32ch; text-wrap: balance; }
 .pick-say .lead { font-weight: 640; line-height: 1.2; max-width: 20ch; }
-.on-bury { margin-top: calc(var(--disc-r) * 0.2); }
+.on-bury { margin-top: calc(var(--disc-r) * 0.25); }
 .pick-say.on-done { top: 49.5%; transform: translate(-50%, -56%); }
 .pick-say.on-done h2 { font-size: calc(var(--disc-r) * 0.52); }
 .pick-say.on-done p { font-size: var(--t-lead); line-height: 1.25; max-width: 21ch; margin-top: 1.1rem; }
