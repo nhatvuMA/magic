@@ -60,6 +60,9 @@ const VERT = /* glsl */ `
   }
 `
 
+/** Where the film is cut when the screen is wider than it is: 0 would keep its top, 1 its bottom. */
+export const LOOK = 0.2
+
 const FRAG = /* glsl */ `
   precision highp float;
   uniform sampler2D uAtlas;
@@ -70,6 +73,7 @@ const FRAG = /* glsl */ `
   uniform sampler2D uBackHi;
   uniform vec2 uCells;
   uniform vec2 uFit;
+  uniform float uLook;       // the height in the film that stays in the middle
   uniform float uRound;
   uniform vec3 uWarm;
   uniform vec3 uCool;
@@ -114,7 +118,7 @@ const FRAG = /* glsl */ `
     if (wall && front) {
       vec2 cell = vec2(mod(vCell, uCells.x), floor(vCell / uCells.x));
       vec2 st = vec2((cell.x + vCard.x + 0.5) / uCells.x, 1.0 - (cell.y + 0.5 - vCard.y) / uCells.y);
-      c = texture2D(uFilm, (st - 0.5) * uFit + 0.5).rgb;
+      c = texture2D(uFilm, (st - 0.5) * uFit + vec2(0.5, uLook)).rgb;
     } else if (wall) {
       c = texture2D(uBackHi, uv).rgb;
     } else if (uSingle > 0.5 && front) {
@@ -199,6 +203,7 @@ export class Deck {
       uBackHi: { value: null },
       uCells: { value: new THREE.Vector2(5, 2) },
       uFit: { value: new THREE.Vector2(1, 1) },
+      uLook: { value: 0.5 },
       uRound: { value: 1 },
       uFocus: { value: 40 },
       uRange: { value: 520 },
@@ -304,12 +309,14 @@ export class Deck {
     this.fitFilm()
   }
 
-  // The film covers the wall. Ten poker cards are 1.79 to 1 and film is 1.78 to 1, so almost nothing is lost.
+  // The film covers the wall. Where that is wider than the film, more is lost below than above: heads are high up.
   fitFilm() {
     const wall = (this.cols * RATIO) / this.rows
     const f = this.filmRatio || wall
     this.uniforms.uCells.value.set(this.cols, this.rows)
-    this.uniforms.uFit.value.set(Math.min(1, wall / f), Math.min(1, f / wall))
+    const seen = Math.min(1, f / wall)
+    this.uniforms.uFit.value.set(Math.min(1, wall / f), seen)
+    this.uniforms.uLook.value = 1 - LOOK * (1 - seen) - seen / 2        // like object-position: 50% LOOK
   }
 
   // The visitor's card gets its own sharp texture that can be signed.
@@ -391,15 +398,14 @@ export class Deck {
       this.heldW = this.heldH * RATIO
       this.heldY = h / 2 - (this.room.top + this.room.bottom) / 2
     }
-    // The film wall: five by two on a wide screen, three by four on a phone.
-    this.cols = this.portrait ? 3 : 5
-    this.rows = this.portrait ? 4 : 2
-    const wallRatio = (this.cols * RATIO) / this.rows
-    const room = h - this.bar
-    this.wallW = Math.min(w, room * wallRatio)
-    this.wallH = this.wallW / wallRatio
-    this.wallTop = (room - this.wallH) / 2
+    // The film wall fills the screen: two rows of cards on a wide one, four on an upright one, and as many
+    // side by side as it takes. The outer ones run off the edges.
     const free = this.cards.filter((c) => c.slot !== this.chosen?.slot)
+    this.rows = this.portrait ? 4 : 2
+    this.wallH = Math.max(1, h - this.bar)
+    const wide = (this.wallH / this.rows) * RATIO
+    this.cols = clamp(Math.ceil(w / wide), 2, Math.floor(free.length / this.rows))
+    this.wallW = this.cols * wide
     const n = this.cols * this.rows
     this.cards.forEach((c) => { c.cell = -1 })
     for (let i = 0; i < n; i++) free[Math.round((i * (free.length - 1)) / (n - 1))].cell = i
@@ -410,7 +416,7 @@ export class Deck {
 
   /** Where the film sits, in pixels from the top left of the stage. */
   filmRect() {
-    return { x: (this.w - this.wallW) / 2, y: this.wallTop, w: this.wallW, h: this.wallH }
+    return { x: (this.w - this.wallW) / 2, y: 0, w: this.wallW, h: this.wallH }
   }
 
   // ---------- poses ----------
@@ -590,15 +596,15 @@ export class Deck {
     out.fade = 1 - smooth((t - 0.62) / 0.36)
   }
 
-  // Ten cards fly in with their backs to us, touch edge to edge, then turn over in a ripple.
+  // They fly in with their backs to us, touch edge to edge, then turn over in a ripple.
   wallPose(c, out, t) {
     const col = c.cell % this.cols, row = Math.floor(c.cell / this.cols)
     const cw = this.wallW / this.cols, ch = this.wallH / this.rows
     const gap = 1 + 0.06 * (1 - smooth((t - 1.05) / 0.5))
-    const wave = (col * 0.085 + row * 0.06) * (this.cols === 5 ? 1 : 1.25)
+    const wave = (0.42 * (col * 0.085 + row * 0.06)) / ((this.cols - 1) * 0.085 + (this.rows - 1) * 0.06)
     const turn = smooth((t - 1.25 - wave) / 0.62)
     const lift = Math.sin(turn * Math.PI)
-    out.pos.set((col - (this.cols - 1) / 2) * cw * gap, this.h / 2 - this.wallTop - this.wallH / 2 + ((this.rows - 1) / 2 - row) * ch * gap, lift * cw * 0.42)
+    out.pos.set((col - (this.cols - 1) / 2) * cw * gap, this.h / 2 - this.wallH / 2 + ((this.rows - 1) / 2 - row) * ch * gap, lift * cw * 0.42)
     E.set(0, Math.PI * (1 - turn), 0)
     out.quat.setFromEuler(E)
     out.s = ch / this.cardH

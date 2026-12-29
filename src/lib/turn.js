@@ -10,9 +10,7 @@ export function turns() {
   const c = document.createElement('canvas')
   c.width = 900; c.height = 600
   const x = c.getContext('2d')
-  x.fillStyle = '#fff'
-  x.fillRect(0, 0, c.width, c.height)
-  drawBack(x, c.width, c.height, { rounded: false })
+  drawBack(x, c.width, c.height, { rounded: false, frame: false })      // the picture is cut to size, so the frame is a real border
   c.toBlob((b) => { if (b) document.documentElement.style.setProperty('--back', `url(${URL.createObjectURL(b)})`) }, 'image/webp', 0.9)
   const io = new IntersectionObserver((es) => {
     es.filter((e) => e.isIntersecting).forEach((e, i) => { io.unobserve(e.target); setTimeout(() => show(e.target), 120 + i * 140) })

@@ -40,7 +40,7 @@ export function connections() {
   nodes.forEach((n, i) => {
     let best = -1
     for (let t = 0; t < 14; t++) {
-      const u = rnd(), v = rnd()
+      const u = rnd(), v = 0.03 + rnd() * 0.97      // room to drift, so no thread is cut off at the top
       let d = 9
       for (let j = 0; j < i; j++) d = Math.min(d, Math.hypot(u - nodes[j].u, (v - nodes[j].v) * 0.7))
       if (d > best) { best = d; n.u = u; n.v = v }

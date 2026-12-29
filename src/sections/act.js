@@ -5,7 +5,7 @@
 //   film   cards come back, lock edge to edge, turn over, and are his film
 // Scrolling moves between them. Taking and signing a card runs on its own clock and never holds the page.
 import { $, $$, calm, clamp, drift, fingers, goTo, gsap, handheld, hold, lenis, lerp, onScreen, phone, say, smooth, span, stir, touch } from '../app.js'
-import { Deck, hasWebGL } from '../stage/deck.js'
+import { Deck, hasWebGL, LOOK } from '../stage/deck.js'
 import { FlatDeck } from '../stage/flat.js'
 import { cardInfo } from '../lib/cards.js'
 import { inkImage, trick } from '../lib/trick.js'
@@ -125,24 +125,24 @@ export function act() {
     // Where the words are, so the flying cards can stay out of the way.
     const at = stage.getBoundingClientRect()
     deck.clear = [...$$('[data-clear-of]', stage)].filter((n) => n.offsetWidth).map((n) => { const b = n.getBoundingClientRect(); return { x: b.left - at.left, y: b.top - at.top, w: b.width, h: b.height } })
-    // On a wide screen cards may cross his name. On a phone the letters are too small for that.
-    if (mobile) deck.clear.push({ x: pad, y: h - floor - size * 0.72, w: w - pad * 2, h: size * 0.72 })
+    // On a wide screen cards may cross his name. On a phone, either way up, the letters are too small for that.
+    if (mobile || h < 480) deck.clear.push({ x: pad, y: h - floor - size * 0.72, w: w - pad * 2, h: size * 0.72 })
     deck.resize()
+    // The film lies exactly on the wall of cards, which is a little wider than the screen.
     const r = deck.filmRect()
-    Object.assign(el.film.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` })
+    el.film.style.height = `${r.h}px`
+    Object.assign(el.video.style, { width: `${r.w}px`, marginLeft: `${r.x}px`, objectPosition: `50% ${LOOK * 100}%` })
+    geo.wide = w / r.h
     placePad()
     fitCut()
     spread()
     // The same letters at the same widths, small, wait in the header.
     letters.forEach((l, i) => { wordLetters[i].style.fontStretch = l.style.fontStretch })
     const ws = parseFloat(getComputedStyle(word).fontSize)
-    // On a phone the header only has room for the mark, so the name shrinks into that and is gone.
-    const wr = (wordIn() ? word : $('.nav-home svg')).getBoundingClientRect()
-    geo.word = { x: wr.left, y: wr.top, k: (wordIn() ? ws : 9) / size, fade: !wordIn() }
+    const wr = word.getBoundingClientRect()
+    geo.word = { x: wr.left, y: wr.top, k: ws / size, fade: !word.offsetWidth }
     paint(true)
   }
-
-  const wordIn = () => word.offsetWidth > 0
 
   function spread() {
     if (!geo.w) return
@@ -190,8 +190,11 @@ export function act() {
     const k = smooth(span(y, 0.03, 0.46))
     const x0 = (w - geo.nameW) / 2
     const s = lerp(1, geo.word.k, k)
-    el.name.style.transform = `translate(${lerp(x0, geo.word.x, k)}px, ${lerp(geo.nameY, geo.word.y, k)}px) scale(${s})`
-    if (geo.word.fade) el.name.style.opacity = 1 - span(k, 0.82, 1)
+    // On a phone the header only has room for the mark. There the name stays where it is and goes out.
+    if (geo.word.fade) {
+      el.name.style.transform = `translate(${x0}px, ${geo.nameY}px)`
+      el.name.style.opacity = 1 - span(y, 0.05, 0.3)
+    } else el.name.style.transform = `translate(${lerp(x0, geo.word.x, k)}px, ${lerp(geo.nameY, geo.word.y, k)}px) scale(${s})`
     const home = k >= 1
     if (home !== last.home || force) { el.name.style.visibility = home ? 'hidden' : ''; document.documentElement.classList.toggle('name-home', home); last.home = home }
 
@@ -519,15 +522,16 @@ export function act() {
     if (whole) v.removeAttribute('poster')
     else v.poster = files().poster
     v.src = whole ? v.dataset.film : files().src
-    // On an upright screen the wide film is shown whole, not cropped.
-    el.film.classList.toggle('is-whole', whole && phone())
+    frame()
   }
+  // Whoever asked for the film gets all of it, also where the screen has another shape.
+  const frame = () => el.film.classList.toggle('is-whole', cut === 'whole' && !!geo.w && (geo.wide < 1.5 || geo.wide > 2.1))
   // The phone was turned: the other cut fits now.
   let upright = phone()
   function fitCut() {
+    frame()
     if (phone() === upright) return
     upright = phone()
-    el.film.classList.toggle('is-whole', cut === 'whole' && upright)
     if (cut !== 'loop') return
     cut = ''
     cutTo('loop')

@@ -97,10 +97,7 @@ export class FlatDeck {
   heldRect() { return this.held }
 
   filmRect() {
-    const ratio = this.portrait ? 9 / 16 : 16 / 9
-    const room = this.h - this.bar
-    const w = Math.min(this.w, room * ratio)
-    return { x: (this.w - w) / 2, y: (room - w / ratio) / 2, w, h: w / ratio }
+    return { x: 0, y: 0, w: this.w, h: this.h - this.bar }
   }
 
   setMode(mode) {

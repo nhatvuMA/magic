@@ -12,6 +12,7 @@
   .hero-copy .role { margin-top: 3mm; font-size: 16pt; }
   .what .wide { display: inline !important; }
   .display { text-wrap: balance; break-after: avoid; }
+  .display, .said .display { --thin: 40; font-weight: 860; }      /* a printer loses the thread too */
   .ways, .said { grid-template-columns: 1fr 1fr; gap: 8mm; }
   .way, .said figure, .wall li, .foot { break-inside: avoid; }
   .ways { margin-top: 5mm; }

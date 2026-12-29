@@ -5,7 +5,10 @@
 }
 .nav > * { pointer-events: auto; }
 .nav[data-tone='black'] { color: var(--black); --focus: var(--black); }
-.nav-home { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; min-height: 2.75rem; }
+/* The mark and the button are at the ends of the row, where a growing light arrives later. */
+.nav[data-ends='black'] .nav-home { color: var(--black); }
+.nav[data-ends='white'] .nav-home, .nav.is-open .nav-home { color: var(--white); }
+.nav-home { transition: color 0.35s; display: flex; align-items: center; gap: 0.7rem; text-decoration: none; min-height: 2.75rem; }
 .nav-home svg { height: 2.1rem; width: auto; flex: none; aspect-ratio: 717 / 1021; fill: currentColor; }
 .nav-word { display: flex; font-size: 1.75rem; line-height: 1; font-weight: 900; font-variation-settings: 'CTRS' 85; white-space: pre; visibility: hidden; }
 .name-home .nav-word { visibility: visible; }
@@ -13,8 +16,8 @@
 .nav-links a { padding: 0.7rem 0; text-decoration: none; font-weight: 600; }
 @media (hover: hover) { .nav-links a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.35em; } }
 .nav-book { min-height: 2.75rem; padding: 0.6rem 1.25rem; }
-.nav[data-tone='black'] .nav-book { --bg: var(--black); --ink: var(--white); }
-.nav[data-tone='white'] .nav-book { --bg: var(--white); --ink: var(--black); }
+.nav[data-ends='black'] .nav-book { --bg: var(--black); --ink: var(--white); }
+.nav[data-ends='white'] .nav-book { --bg: var(--white); --ink: var(--black); }
 @media (min-aspect-ratio: 4/5) { .on-blue .nav .nav-book { --bg: var(--amber); } }
 .js:not(.is-docked) .nav-book { visibility: hidden; }
 /* On the form there is one button to press, and it is not this one. */
@@ -26,7 +29,10 @@
 .nav.is-open .nav-book { --bg: var(--white); --ink: var(--black); }
 /* The photograph waits here until the end. */
 .nav-do { position: relative; display: flex; }
-.nav-links { transition: margin-right 0.6s var(--ease); }
+.nav-links { transition: margin-right 0.6s var(--ease), transform 0.6s var(--ease); }
+/* While there is no button at the end of the row, the links stand there. */
+.js:not(.is-docked) .nav-links, .nav.is-booking .nav-links { transform: translateX(calc(var(--book, 0px) + 1.25rem)); }
+.has-photo .nav.is-booking .nav-links { transform: translateX(calc(var(--book, 0px) + 4.35rem)); }
 .has-photo .nav-links { margin-right: 3.1rem; }
 .nav-photo { position: absolute; right: calc(100% + 0.8rem); top: 50%; width: 2.35rem; margin-top: -1.82rem; border: 3px solid var(--white); rotate: 5deg; visibility: hidden; opacity: 0; box-shadow: 0 2px 8px rgb(0 0 0 / 0.35); transition: opacity 0.25s, visibility 0s 0.25s; }
 .nav-photo.is-on { visibility: visible; opacity: 1; transition: none; }
@@ -37,7 +43,7 @@
 .nav-toggle { display: none; min-height: 2.75rem; padding-inline: 0.5rem; font-weight: 600; }
 
 #menu { position: fixed; inset: 0; z-index: 80; background: var(--blue); color: var(--white); display: grid; align-content: safe end; overflow-y: auto; overscroll-behavior: contain; padding: var(--bar) var(--gutter) 2.5rem; }
-#menu > a { display: block; padding: 0.35rem 0; font-size: clamp(2.5rem, 11.8vw, 5rem); text-decoration: none; }
+#menu > a { display: block; padding: 0.35rem 0; font-size: clamp(2rem, 11.2vw, 5rem); text-decoration: none; }
 #menu p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin-top: 1.5rem; }
 
 @media (max-height: 30rem) {
@@ -58,6 +64,7 @@
   .nav-home svg { height: 2.1rem; }
 }
 @media (max-width: 23.99rem) { .nav { gap: 0.4rem; } .nav-book { padding-inline: 0.85rem; } .nav-photo { width: 2rem; margin-top: -1.55rem; right: calc(100% + 0.6rem); } }
+@media (max-width: 21.99rem) { .nav-book { padding-inline: 0.7rem; font-size: 0.9375rem; } .nav-toggle { padding-inline: 0.25rem; margin-right: -0.25rem; } .nav-photo { width: 1.7rem; margin-top: -1.32rem; right: calc(100% + 0.5rem); } }
 /* A phone zoomed in has room for the mark and the menu. The button is inside the menu as well. */
 @media (max-width: 19.99rem) { .nav-book { display: none; } }
 

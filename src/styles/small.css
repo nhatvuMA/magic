@@ -1,0 +1,32 @@
+/* The drawn letters have strokes as thin as thread. The smaller they are, the more of the thread is
+   lost, and with it the word. So below a certain size the letters get sturdier. */
+
+/* What has to be read rather than looked at, on every screen. */
+.said .display, .held, .after h3, .leaf-year { --thin: 60; }
+
+/* A tablet, a small window */
+@media screen and (max-width: 75rem) {
+  .display { --thin: 60; }
+}
+
+/* A phone. Every headline is set in the plain letters of the same typeface, and the running text
+   stands a little wider. Only his name keeps the drawn ones: it fills the screen. */
+@media screen and (max-width: 47.99rem), screen and (max-height: 30rem) {
+  body { font-weight: 420; font-stretch: 82%; }
+  .display, .said .display, .held, .after h3, .leaf-year { --thin: 12; font-weight: 780; font-stretch: 80%; line-height: 1; letter-spacing: -0.005em; }
+  .touch-words p, .way h3, .never, .said .display, .faces h2, .pick-say h2, .held, .foot-bye,
+  .book-say .head, .after h3, .fin-end h2 { font-stretch: 78%; line-height: 1; }
+  .leaf-year { font-stretch: 62%; line-height: 1; }
+  .hero-copy .role { font-weight: 760; font-stretch: 68%; line-height: 1.02; }
+  .form-word blockquote { font-weight: 680; font-stretch: 74%; line-height: 1.16; }
+}
+
+/* An upright phone. Each headline breaks where it should, down to 320 px: the number is the width
+   of its longest line, as a multiple of the size. */
+@media screen and (max-width: 47.99rem) and (max-aspect-ratio: 4/5) {
+  .shows-top h2, .never, .about-top h2, .foot-bye { font-size: min(var(--most), calc((100vw - 2 * var(--gutter)) / var(--line))); }
+  .shows-top h2 { --most: 2.75rem; --line: 8.1; }   /* in their hands. */
+  .never { --most: 2.5rem; --line: 9.2; }           /* No hokey props, */
+  .about-top h2 { --most: 3rem; --line: 8.6; }      /* never stopped. */
+  .foot-bye { --most: 3.5rem; --line: 7.8; }        /* playing along. */
+}

@@ -19,14 +19,14 @@ export function spreads() {
       if (!e.isIntersecting) continue
       io.unobserve(e.target)
       const el = e.target
-      const to = getComputedStyle(el).fontStretch
+      const { fontStretch: to, letterSpacing: gap } = getComputedStyle(el)
       const split = SplitText.create(el, { type: 'lines', aria: 'auto' })
       gsap.set(split.lines, { whiteSpace: 'nowrap' })
       // The words may have changed meanwhile. Then the new ones stay.
       const done = () => (el.contains(split.lines[0]) ? split.revert() : el.removeAttribute('aria-label'))
       if (handheld) { stretch(split.lines).then(done); continue }
       gsap.fromTo(split.lines, { fontStretch: '50%', letterSpacing: '-0.06em' }, {
-        fontStretch: to, letterSpacing: '-0.012em', duration: 0.95, ease: 'expo.out', stagger: 0.07,
+        fontStretch: to, letterSpacing: gap, duration: 0.95, ease: 'expo.out', stagger: 0.07,
         onComplete: done,
       })
     }

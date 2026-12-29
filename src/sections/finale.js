@@ -13,8 +13,8 @@ import { FLOAT, PHOTO, PRINT, REST } from '../lib/photo.js'
 import { developCard, developLarge } from '../lib/develop.js'
 
 const PW = PHOTO.w, PH = PHOTO.h
-// Heights in the photograph, and the middle of the card.
-const HAIR = 195, FINGERS = 2560, MID = [1212, 2040]
+// Heights in the photograph, the far side of his head, and the middle of the card.
+const HAIR = 195, FINGERS = 2560, HEAD = 1640, MID = [1212, 2040]
 const CARD_W = 353
 // Seconds on the stage's own clock: the card turns, is sharp, he names it, says the rest.
 const TURN = 1.8, SHARP = 3.2, NAME = 4.6, REST_OF_IT = 5.3, END = 6.2
@@ -41,7 +41,7 @@ export function finale() {
   function layout() {
     const w = stage.clientWidth, h = el.safe.clientHeight      // the part no browser bar ever covers
     if (!w) return
-    const bar = $('.nav').offsetHeight, gutter = parseFloat(getComputedStyle(el.end).right) || 20
+    const links = $('.nav-links'), bar = $('.nav').offsetHeight, gutter = parseFloat(getComputedStyle(el.end).right) || 20
     const tall = w / h < 1.12
     root.toggleAttribute('data-tall', tall)
     let start, close, words
@@ -50,7 +50,9 @@ export function finale() {
       const k = h * 0.000402
       const x = Math.max(w * 0.54 - PW * k - h * 0.049, -150 * k)
       const from = x + PW * k + h * 0.049
-      close = words = place(k, 0, h * -0.0267, x)
+      // Where the header's links reach as far as his head, he stands a little lower.
+      const crowded = links.offsetWidth && $('.nav-do').offsetLeft - 70 - links.offsetWidth < x + HEAD * k
+      close = words = place(k, 0, crowded ? 0 : h * -0.0267, x)
       start = back(close, 0.95)
       const size = clamp(Math.min((w - from - gutter) / 7.15, h * 0.0935), 26, 150)
       Object.assign(el.end.style, { left: `${from}px`, bottom: `${h - words.y - 2346 * k}px`, fontSize: `${size}px` })
@@ -106,9 +108,8 @@ export function finale() {
       x.restore()
       label = 'A card that reads: You won’t pick a card.'
     }
-    el.name.hidden = !trick.card
     // He names it. The two halves never break apart in the middle.
-    el.name.textContent = trick.card ? `${trick.card.spoken.replace(/^t/, 'T').replace(/ of /, ' of\u00a0')}.` : ''
+    el.name.textContent = trick.card ? `${trick.card.spoken.replace(/^t/, 'T').replace(/ of /, ' of\u00a0')}.` : 'You won’t pick a\u00a0card.'
     root.toggleAttribute('data-picked', !!trick.card)
     looks = await developCard(c, ink, STEPS)
     // The sharper one always lies below the softer one and shows as that fades.
@@ -137,10 +138,10 @@ export function finale() {
   // ---------- one frame ----------
   let clock = calm || trick.solved ? END : 0
   let time = 0
-  let told = trick.solved
+  let told = trick.solved, found = trick.solved      // said out loud, and really looked at
   let seen = false
   let since = 0
-  trick.on(() => { if (!trick.solved) { told = false; if (!calm) clock = 0 } })
+  trick.on(() => { if (!trick.solved) { told = found = false; if (!calm) clock = 0 } })
   const flags = {}
   const flag = (key, v) => { if (flags[key] !== v) { flags[key] = v; root.toggleAttribute(`data-${key}`, v); if (key === 'name') name() } }
   /** How far the curtain is up, in screens: 1 is all the way. Without one, how far the chapter has come. */
@@ -171,10 +172,10 @@ export function finale() {
     flag('rest', clock >= REST_OF_IT)
     // Found, once they have had a moment to see it. Flying past on the way to the form does not count.
     const c = curtain()
-    if (clock >= SHARP && seen && (calm || (c > SEEN && c < 2.6)) && trick.card && !trick.solved) {
+    if (clock >= SHARP && seen && (calm || (c > SEEN && c < 2.6)) && !found) {
       const now = performance.now()
       since ||= now
-      if (now - since > 400) trick.set({ solved: true })
+      if (now - since > 400) { found = true; if (trick.card) trick.set({ solved: true }) }
       else if (calm) setTimeout(frame, 450)
     } else since = 0
     if (clock >= NAME && !told && seen) { told = true; say(trick.card ? `The card over his palm is in focus now. It is ${trick.card.spoken}${trick.signed ? ', with your signature on it' : ''}.` : 'The card over his palm is in focus now. It reads: You won’t pick a card.') }
@@ -185,12 +186,12 @@ export function finale() {
     seen = on
     if (calm && on) frame()
     // Whoever hurried past has not seen it. It is still out of focus when they come back.
-    if (!on && !calm && clock < END && !trick.solved) { clock = 0; frame() }
-  }, calm ? '-35% 0px' : '0px')
+    if (!on && !calm && !found) { clock = 0; told = false; frame() }
+  }, calm ? '-35% 0px' : '-2px 0px')      // the form begins exactly where this ends, and touching is not seeing
   let from = 0, onward = true, moved = 0      // which way they are going, and since when they stand still
   if (!calm) gsap.ticker.add((_, ms) => {
     if (!seen || !geo || !looks.length) return
-    if (clock >= END && (trick.solved || !trick.card) && told) return      // the picture stands still, and so does this
+    if (clock >= END && found && told) return      // the picture stands still, and so does this
     const c = curtain(), dt = Math.min(ms, 50) / 1000
     const now = performance.now()
     if (Math.abs(c - from) > 0.01) { onward = c > from; from = c; moved = now }

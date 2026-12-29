@@ -82,9 +82,9 @@ export function keeper(last) {
   trick.on(develop)
   develop()
 
-  // Only somebody who took a card has volunteered. And whoever went past the reveal, straight to
+  // Only somebody who took a card has played along. And whoever went past the reveal, straight to
   // the form, was promised their card before the end of the page.
-  const bye = () => { $('.foot-bye').textContent = trick.card ? 'Thanks for volunteering.' : 'Thanks for coming.'; $('.foot-card').hidden = !trick.card || trick.solved }
+  const bye = () => { $('.foot-bye').textContent = trick.card ? 'Thanks for playing along.' : 'Thanks for coming.'; $('.foot-card').hidden = !trick.card || trick.solved }
   trick.on(bye)
   bye()
 

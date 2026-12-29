@@ -16,7 +16,8 @@
   --black: #000;
   --white: #fff;
 
-  --gutter: clamp(1.25rem, 4.2vw, 4rem);
+  /* One margin for the whole page, header included. On very large screens it grows instead of the lines. */
+  --gutter: max(clamp(1.25rem, 4.2vw, 4rem), (100vw - 120rem) / 2 + 4rem);
   --under: 0px;           /* the strip a phone browser gives back when its bars slide away */
   --bar: 4.75rem;
   --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
@@ -78,11 +79,13 @@ main :is(a, button, input, textarea), .foot a { scroll-margin-top: calc(var(--ba
 }
 .skip-link:focus { transform: none; }
 
-/* Display type: heavy stems, horizontals as thin as thread. */
+/* Display type: heavy stems, horizontals as thin as thread. The smaller it is set, the thicker the
+   thread: --thin goes down on a tablet, and on a phone (small.css) there is none left. */
 .display {
+  --thin: 85;
   font-weight: 900;
   font-stretch: 72%;
-  font-variation-settings: 'CTRS' 85;
+  font-variation-settings: 'CTRS' var(--thin);
   line-height: 0.92;
   letter-spacing: -0.012em;
   text-wrap: balance;
@@ -114,7 +117,7 @@ p { text-wrap: pretty; }
 }
 @media (hover: hover) { .link:hover { text-underline-offset: 0.42em; } }
 
-.wrap { width: 100%; max-width: 100rem; margin-inline: auto; padding-inline: var(--gutter); }
+.wrap { width: 100%; padding-inline: var(--gutter); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }

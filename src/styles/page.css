@@ -8,7 +8,7 @@
   content: ''; display: block; position: sticky; top: 0; z-index: 5; height: var(--bar);
   margin: calc(var(--pt, 0px) * -1) 0 calc(var(--pt, 0px) - var(--bar)); background: inherit;
 }
-.shows::after, .bill::after, .book::after { content: ''; display: block; height: clamp(4rem, 12vh, 8rem); }
+.shows::after, .bill::after, .about::after, .book::after { content: ''; display: block; height: clamp(4rem, 12vh, 8rem); }
 
 .conn::before { opacity: 0; transition: opacity 0.2s; }
 .conn[data-under]::before { opacity: 1; }
@@ -17,32 +17,34 @@
 .turn { position: relative; transform-style: preserve-3d; transition: transform 0.95s var(--ease); }
 .turn > img, .turn-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: var(--r, 0.75rem); }
 .turn > img { width: 100%; height: 100%; object-fit: cover; }
-.turn-back { position: absolute; inset: 0; transform: rotateY(180deg); background: var(--red) var(--back, none) center / cover; }
+.turn-back { position: absolute; inset: 0; transform: rotateY(180deg); border: clamp(7px, 0.8vw, 12px) solid var(--white); background: var(--red) var(--back, none) center / cover; }
 .js .turn:not(.is-up) { transform: rotateY(180deg); }
 
-/* ---------- "I'll need a volunteer. One of your guests." ---------- */
-.touch { position: relative; height: 205vh; height: 205lvh; background: var(--black); }
+/* ---------- "Your guests are part of the show." ---------- */
+.touch { position: relative; height: 188vh; height: 188lvh; background: var(--black); }
 .touch-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; overflow: clip; background: var(--black); }
 .touch-pic { position: absolute; inset: 0; }
 /* The photo is laid so that the two fingertips meet at --fx, --fy of the screen. */
 .touch-pic img { position: absolute; max-width: none; will-change: transform; width: var(--w); height: auto; left: calc(var(--fx) - var(--w) * 0.489); top: calc(var(--fy) - var(--w) * 0.1259); }
 .touch-stage { --fx: 56vw; --w: max(124vw, 179vh); --fy: min(30vh, var(--w) * 0.1259); }
 @media (max-aspect-ratio: 5/4) { .touch-stage { --fx: 47vw; } }
-/* Both halves of his line stand in the same place: the first in front of the picture, the second inside the light. */
+/* The sentence is there twice in the same place: white in front of the picture, black inside the light. */
 .touch-words { position: absolute; left: var(--gutter); bottom: calc(clamp(1.5rem, 5vh, 3.5rem) + var(--under)); display: grid; align-items: end; }
-.touch-words p { grid-area: 1 / 1; width: min(13ch, 92vw); font-size: clamp(3rem, 1rem + 8.6vw, 10rem); font-stretch: 60%; line-height: 0.86; text-wrap: balance; will-change: transform; }
+.touch-words p { grid-area: 1 / 1; width: calc(100vw - 2 * var(--gutter)); font-size: clamp(2.75rem, 1rem + 7vw, 8.5rem); font-stretch: 60%; line-height: 0.86; text-wrap: balance; will-change: transform; }
 .touch-in { position: relative; z-index: 2; color: var(--black); }
 .js .touch-in { visibility: hidden; }
-.touch-light { z-index: 1; position: absolute; left: var(--fx); top: var(--fy); width: 100px; height: 100px; margin: -50px 0 0 -50px; border-radius: 50%; background: var(--amber); transform: scale(0); will-change: transform; }
+.touch-light { --d: 100px; z-index: 1; position: absolute; left: var(--fx); top: var(--fy); width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; background: var(--amber); transform: scale(0); }
+/* A layer of its own on phones and tablets, and large enough that its edge stays sharp as it grows. */
+.handheld .touch-light { --d: 480px; will-change: transform; }
 @media (max-aspect-ratio: 4/5) {
   .touch-stage { --fx: 50vw; --w: max(200vw, 101vh); --fy: min(27vh, var(--w) * 0.2248); }
   .touch-pic img { left: calc(var(--fx) - var(--w) * 0.5); top: calc(var(--fy) - var(--w) * 0.2248); }
   .touch-words { right: var(--gutter); }
-  .touch-words p { width: auto; font-size: clamp(2.75rem, 13.2vw, 8rem); }
+  .touch-words p { width: auto; font-size: clamp(2.5rem, 13.2vw, 7rem); }
 }
 
 /* ---------- house lights up: what you can book ---------- */
-.shows { position: relative; z-index: 2; --pt: clamp(4.5rem, 14vh, 9rem); background: var(--amber); color: var(--black); --focus: var(--black); }
+.shows { position: relative; z-index: 2; --pt: max(clamp(4.5rem, 14vh, 9rem), calc(var(--bar) + 1rem)); background: var(--amber); color: var(--black); --focus: var(--black); }
 .shows::before { background: var(--amber); opacity: 0; }
 .shows[data-under]::before { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
@@ -50,15 +52,15 @@
   .touch-stage { position: relative; }
   .touch-light { display: none; }
   .touch-words p { grid-area: auto; font-size: clamp(2.5rem, 1rem + 5.2vw, 6.5rem); }
-  .js .touch-in { visibility: visible; color: var(--white); }
+  .touch-in { display: none; }
 }
-.shows-top { display: grid; grid-template-columns: auto minmax(20rem, 1fr); gap: 1.5rem clamp(2rem, 5vw, 5rem); align-items: end; }
-.shows-top h2 { font-size: clamp(2.5rem, 1rem + 4.6vw, 5.75rem); max-width: 9em; }
+.shows-top { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); gap: 1.5rem clamp(1.5rem, 3.4vw, 3.5rem); align-items: end; }
+.shows-top h2 { font-size: clamp(2.5rem, 1rem + 4.2vw, 5.75rem); }
 .ask legend { font-weight: 640; margin-bottom: 0.85rem; text-wrap: balance; }
 .ask .chips label span { font-size: 1.125rem; }
 .ask-reply { min-height: 4.4em; margin-top: 0.9rem; }
 .ask-reply strong { font-weight: 640; }
-.ways { display: grid; grid-template-columns: 1.22fr 1fr; gap: clamp(1.5rem, 3.4vw, 3.5rem); margin-top: clamp(2rem, 6vh, 4rem); }
+.ways { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); gap: clamp(1.5rem, 3.4vw, 3.5rem); margin-top: clamp(2rem, 6vh, 4rem); }
 .way { display: grid; grid-template-rows: auto auto 1fr auto auto; justify-items: start; }
 .way-pic { width: 100%; perspective: 1600px; }
 .way-pic .turn { height: clamp(14rem, 42vh, 27rem); }
@@ -80,7 +82,7 @@
 .bill > .wrap:first-child { container-type: inline-size; }
 /* One line from margin to margin, like the headliner on a theatre bill. It has a hair of room to
    spare, and whoever enlarges the text gets a second line instead of a word cut off at the edge. */
-.bill h2 { font-size: calc((min(100vw, 100rem) - 2 * var(--gutter)) / 14.31); font-size: calc(100cqi / 14.2); margin-right: -0.2em; text-wrap: balance; overflow-wrap: break-word; }
+.bill h2 { font-size: calc((100vw - 2 * var(--gutter)) / 14.31); font-size: calc(100cqi / 14.2); margin-right: -0.2em; text-wrap: balance; overflow-wrap: break-word; }
 .bill-top { display: grid; grid-template-columns: 1fr 1fr; row-gap: 0.6rem; align-items: baseline; margin-top: clamp(1.1rem, 3vh, 1.9rem); }
 .bill-top .rated { font-size: clamp(1.25rem, 0.9rem + 0.95vw, 1.75rem); font-weight: 760; line-height: 1.3; }
 .bill-top .lead { font-size: max(var(--t-body), min(1.82cqi, 1.625rem)); line-height: 1.35; text-wrap: balance; }
@@ -141,26 +143,34 @@
 .wait-row input::placeholder { color: #666; }
 .wait-row .btn { --bg: var(--black); --ink: var(--white); }
 .note { margin-top: 0.8rem; min-height: 1.5em; }
-.note button { text-decoration: underline; padding: 0.4rem 0; }
+.note button { text-decoration: underline; }
+.note button, .form-end .small a { position: relative; }
+.note button::after, .form-end .small a::after { content: ''; position: absolute; inset: -0.6rem -0.2rem; }
 
 /* ---------- about: a ribbon spread of photographs ---------- */
-.about { position: relative; z-index: 2; background: var(--blue); --pt: clamp(6rem, 15vh, 9rem); padding-bottom: 78vh; padding-bottom: 78lvh; }
+.about { position: relative; z-index: 2; background: var(--blue); --pt: clamp(6rem, 15vh, 9rem); }
+.about::after { height: 74vh; height: 74lvh; }
 .about-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 clamp(2rem, 5vw, 5rem); align-items: start; }
 .about-top h2 { grid-column: 1 / -1; }
 .about .head { max-width: 15ch; }
 .about-lead { margin-top: 1.4rem; max-width: 48ch; }
 .ribbon { display: flex; gap: 0; margin: clamp(2.5rem, 8vh, 5rem) var(--gutter) 0; height: clamp(22rem, 62vh, 40rem); }
-.leaf { position: relative; flex: 1 1 0; min-width: 0; margin-left: -1.1rem; border: 7px solid var(--white); border-radius: 0.9rem; overflow: hidden; background: var(--black); text-align: left; color: var(--white); transition: flex-grow 0.85s var(--ease); box-shadow: -6px 0 14px rgb(0 0 0 / 0.28); }
+.leaf { --year: clamp(2.25rem, 1.3rem + 2.1vw, 4.25rem); position: relative; flex: 1 1 0; min-width: 0; margin-left: -1.1rem; border: 7px solid var(--white); border-radius: 0.9rem; overflow: hidden; background: var(--black); text-align: left; color: var(--white); transition: flex-grow 0.85s var(--ease); box-shadow: -6px 0 14px rgb(0 0 0 / 0.28); }
 .leaf:first-child { margin-left: 0; }
 /* On a layer of their own from the start, so nothing has to be prepared while a finger is scrolling. */
 .handheld .leaf { will-change: transform; }
 .leaf[aria-expanded='true'] { flex-grow: 4.6; }
 .leaf img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .leaf::after { content: ''; position: absolute; inset: 22% 0 0; background: linear-gradient(transparent, rgb(0 0 0 / 0.62) 48%, rgb(0 0 0 / 0.88)); }
-.leaf-year, .leaf-say { position: absolute; z-index: 1; left: 1.1rem; }
-.leaf-year { bottom: 1.1rem; font-size: clamp(2.25rem, 1.3rem + 2.1vw, 4.25rem); font-stretch: 50%; transition: font-stretch 0.85s var(--ease), transform 0.6s var(--ease); }
-.leaf[aria-expanded='true'] .leaf-year { font-stretch: 130%; transform: translateY(-6.4rem); }
-.leaf-say { bottom: 1.1rem; width: min(38rem, 52vw); height: 5.9rem; line-height: 1.45; opacity: 0; transition: opacity 0.2s; }
+/* The year fits a closed card, whatever its width: the next card lies over its right edge. */
+@supports (width: 1cqi) { .leaf { container-type: inline-size; --year: min(clamp(2.25rem, 1.3rem + 2.1vw, 4.25rem), (100cqi - 2.4rem) / 2.7); } }
+/* Year and words are one block. On a closed card it hangs so low that only the year is in the picture. */
+.leaf-cap { position: absolute; z-index: 1; left: 1.1rem; bottom: 1.1rem; transform: translateY(calc(100% - var(--year) * 0.9)); transition: transform 0.6s var(--ease); }
+.leaf[aria-expanded='true'] .leaf-cap { transform: none; }
+.leaf-year, .leaf-say { display: block; }
+.leaf-year { font-size: var(--year); line-height: 0.9; font-stretch: 50%; transition: font-stretch 0.85s var(--ease); }
+.leaf[aria-expanded='true'] .leaf-year { font-stretch: 130%; }
+.leaf-say { width: min(38rem, 52vw); margin-top: 0.7rem; line-height: 1.45; opacity: 0; transition: opacity 0.2s; }
 .leaf-say strong, .leaf-say span { display: block; }
 .leaf-say strong { font-weight: 720; }
 .leaf[aria-expanded='true'] .leaf-say { opacity: 1; transition: opacity 0.4s 0.35s; }
@@ -179,7 +189,7 @@
 }
 
 /* ---------- footer ---------- */
-.foot { position: relative; z-index: 2; background: var(--black); --pt: clamp(4rem, 14vh, 9rem); padding-bottom: 2rem; }
+.foot { position: relative; z-index: 2; background: var(--black); --pt: max(clamp(4rem, 14vh, 9rem), calc(var(--bar) + 1rem)); padding-bottom: 2rem; }
 .foot-bye { font-size: clamp(2.75rem, 1rem + 8vw, 10rem); font-stretch: 58%; line-height: 0.88; }
 .foot-card { margin-top: 1.25rem; }
 .foot-row { margin-top: clamp(3rem, 10vh, 7rem); display: flex; flex-wrap: wrap; gap: 1.5rem 4rem; justify-content: space-between; align-items: end; }
@@ -187,7 +197,9 @@
 .foot-row a { display: inline-block; padding: 0.6rem 0; }
 
 @media (max-width: 59.99rem) {
-  .ways { grid-template-columns: 1fr; gap: 3.5rem; }
+  .ways { grid-template-columns: minmax(0, 1fr); gap: 3.5rem; }
+  /* The wide words are as wide as the page and no wider. */
+  .way h3 { font-size: min(clamp(2.75rem, 1.4rem + 4vw, 5.25rem), calc((100vw - 2 * var(--gutter)) / 7.95)); }
   .way-pic .turn { height: auto; aspect-ratio: 1.5; }
   .way dl > div:last-child { min-height: 0; }
   .way dl { margin-bottom: 0.4rem; }
@@ -199,8 +211,9 @@
   .leaf { flex: none; height: 5.6rem; margin: -0.8rem 0 0; transition: height 0.7s var(--ease); box-shadow: 0 -5px 14px rgb(0 0 0 / 0.28); }
   .leaf:first-child { margin-top: 0; }
   .leaf[aria-expanded='true'] { height: min(108vw, 30rem); }
-  .leaf-say { width: calc(100% - 2.2rem); height: 6.6rem; }
-  .leaf[aria-expanded='true'] .leaf-year { transform: translateY(-6.9rem); font-stretch: 110%; }
+  .leaf-cap { right: 1.1rem; }
+  .leaf-say { width: auto; }
+  .leaf[aria-expanded='true'] .leaf-year { font-stretch: 110%; }
   .shows-top, .about-top { grid-template-columns: minmax(0, 1fr); }
   .shows-top h2 { max-width: none; }
   .way[data-first] { order: -1; }
@@ -222,8 +235,8 @@
   .wait-row { flex-direction: column; }
   .wait-row input { flex: none; width: 100%; }
 }
-.handheld .about { padding-bottom: clamp(4rem, 12vh, 8rem); }
-@media (prefers-reduced-motion: reduce) { .about { padding-bottom: clamp(3.5rem, 10vh, 6rem); } }
+.handheld .about::after { height: clamp(4rem, 12vh, 8rem); }
+@media (prefers-reduced-motion: reduce) { .about::after { height: clamp(3.5rem, 10vh, 6rem); } }
 /* A phone zoomed to twice its size. */
 @media (max-width: 19.99rem) {
   :root { --t-head: min(2.5rem, 13vw); }

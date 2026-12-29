@@ -37,15 +37,17 @@ function at(list, w) {
 
 export class Line {
   /** @param {HTMLElement[]} letters one element per letter */
-  constructor(letters, { weight = 900, contrast = 85, track = 0 } = {}) {
+  constructor(letters, { track = 0 } = {}) {
     this.els = letters
     this.track = track
-    this.weight = weight
-    this.contrast = contrast
     this.measure()
   }
 
-  measure() { this.adv = this.els.map((el) => advances(el.textContent, this.weight, this.contrast)) }
+  /** With the weight and the contrast they have on the page: a phone shows sturdier letters. */
+  measure() {
+    const s = getComputedStyle(this.els[0]), contrast = s.fontVariationSettings.match(/CTRS["']?\s+([\d.]+)/)?.[1] ?? 0
+    this.adv = this.els.map((el) => advances(el.textContent, s.fontWeight, contrast))
+  }
 
   total(w, offs) {
     let sum = this.track * (this.els.length - 1)

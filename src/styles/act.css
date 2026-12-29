@@ -53,7 +53,7 @@
 /* Said once, large, while it hangs where he stood. */
 .alibi { inset: 0; z-index: 4; pointer-events: none; font-size: clamp(1.4rem, 0.55rem + 1.75vw, 2.4rem); font-weight: 800; font-stretch: 66%; line-height: 1.05; }
 .alibi p { position: absolute; top: 47.5%; width: calc(50vw - var(--disc-r) - var(--gutter) - 1.75rem); translate: 0 -50%; text-wrap: balance; clip-path: inset(-10% 100% -10% 0); transition: clip-path 0.3s; }
-.alibi p:first-child { right: calc(50% + var(--disc-r) + 1.75rem); max-width: 9.6ch; }
+.alibi p:first-child { right: calc(50% + var(--disc-r) + 1.75rem); max-width: 13.5ch; text-align: right; }
 .alibi p:last-child { left: calc(50% + var(--disc-r) + 1.75rem); max-width: 13.5ch; }
 .stage[data-beat='1'] .alibi p:first-child, .stage[data-beat='2'] .alibi p { clip-path: inset(-10% -4% -10% 0); transition: clip-path 0.5s var(--ease); }
 
@@ -96,8 +96,8 @@
 .stage[data-zone='film'] .cue-light, .stage:not([data-zone='film']) .film-bar .cue { visibility: hidden; opacity: 0; }
 
 
-.film { z-index: 12; background: var(--black); opacity: 0; visibility: hidden; overflow: hidden; }
-.film video { width: 100%; height: 100%; object-fit: cover; }
+.film { left: 0; top: 0; width: 100%; z-index: 12; background: var(--black); opacity: 0; visibility: hidden; overflow: hidden; }
+.film video { display: block; max-width: none; height: 100%; object-fit: cover; }
 /* On a wide screen in line with the words below it, on a phone in the corner of the picture. */
 .film-halt { position: absolute; right: var(--gutter); bottom: 0.75rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 50%; background: rgb(0 0 0 / 0.6); color: var(--white); --focus: var(--white); }
 .film-halt:focus-visible { border-radius: 50%; }
@@ -106,10 +106,9 @@
 .film-halt .play { fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .film-halt.is-paused .bars, .film-halt:not(.is-paused) .play { display: none; }
 @media (hover: hover) { .film-halt:hover { background: var(--white); color: var(--black); } }
-.film.is-whole { left: 0 !important; width: 100% !important; }
-.film.is-whole video { object-fit: contain; }
-.film-bar { left: 0; right: 0; bottom: 0; height: 5.5rem; z-index: 13; padding-inline: var(--gutter); display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
-.film-bar p { max-width: 46ch; }
+.film.is-whole video { width: 100% !important; margin: 0 !important; object-fit: contain; object-position: center !important; }
+.film-bar { left: 0; right: 0; bottom: 0; height: 5.5rem; z-index: 13; padding-inline: var(--gutter); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.5rem; }
+.film-bar .cue { justify-self: end; }
 
 @media (max-aspect-ratio: 4/5) {
   .stage { --disc-r: min(41vh, 62vw); --disc-y: 39%; }
@@ -128,7 +127,7 @@
   .plant figcaption { margin: 0; line-height: 1.38; }
   .alibi { inset: calc(var(--disc-y) + var(--disc-r) + 0.8rem) var(--gutter) auto; font-size: clamp(1.25rem, 5.7vw, 2.25rem); font-stretch: 72%; line-height: 1.14; text-align: center; }
   /* One sentence takes the place of the other: the cards below need the rest of the room. */
-  .alibi p, .alibi p:first-child, .alibi p:last-child { inset: 0 0 auto; width: auto; max-width: 21ch; margin-inline: auto; translate: none; }
+  .alibi p, .alibi p:first-child, .alibi p:last-child { inset: 0 0 auto; width: auto; max-width: 21ch; margin-inline: auto; translate: none; text-align: center; }
   .stage[data-beat='2'] .alibi p:first-child { clip-path: inset(-10% 100% -10% 0); transition: none; }
   .pick-say, .pick-say.on-done { top: calc(var(--pick-top) + var(--disc-r) * 0.22); width: min(92vw, var(--disc-r) * 1.6); transform: translateX(-50%); }
   .pick-say h2 { font-size: clamp(2.5rem, 13.4vw, 5.5rem); max-width: calc(var(--disc-r) * 1.1); margin-inline: auto; }
@@ -150,12 +149,11 @@
   .cue-light { top: calc(var(--disc-y) + var(--disc-r) * 0.72); }
   /* Low on the screen, but never below the light: black on blue cannot be read. */
   .stage[data-phase='done'] .cue-light { top: auto; bottom: max(clamp(2.6rem, 9vh, 5rem), 100% - var(--pick-top, 0px) - var(--disc-r) * 1.86); }
-  .film-bar { height: 5rem; justify-content: center; gap: 0; }
+  .film-bar { height: 5rem; grid-template-columns: auto auto; justify-content: center; gap: 1.25rem; }
   .film-halt { right: 0.75rem; }
   .film-bar .for-wide { display: none; }
-  /* The button makes room when the words come. */
-  .film-bar .cue { max-width: 0; margin-left: 0; transition: opacity 0.25s, max-width 0.5s var(--ease), margin 0.5s var(--ease); }
-  .stage[data-wait] .film-bar .cue { max-width: 9rem; margin-left: 1.25rem; transition: opacity 0.5s 0.35s, max-width 0.6s var(--ease), margin 0.6s var(--ease); }
+  /* Both from the start, so nothing moves under a thumb. */
+  .stage[data-zone='film'] .film-bar .cue { opacity: 1; visibility: visible; }
 }
 /* Tablets held upright: the light sits higher, and the words below it stay clear of the cards. */
 @media (max-aspect-ratio: 4/5) and (min-width: 37.5rem) {
@@ -180,7 +178,6 @@
 @media (max-width: 23.99rem) {
   .film-bar .btn, .film-bar .cue { font-size: 1rem; }
   .film-bar .btn { padding-inline: 1.1rem; }
-  .stage[data-wait] .film-bar .cue { margin-left: 1rem; }
 }
 /* A phone on its side. */
 @media (min-aspect-ratio: 4/5) and (max-height: 30rem) {
@@ -188,7 +185,9 @@
   .hero-copy .what { margin-top: 0.6rem; font-size: 0.9375rem; line-height: 1.35; }
   .hero-side > p:first-child { display: none; }
   .hero-do { margin-top: 0; }
-  .pick-say h2 { font-size: calc(var(--disc-r) * 0.185); white-space: nowrap; }
+  .pick-say { top: calc(49.5% - var(--disc-r) * 0.7); }
+  .pick-say h2 { font-size: calc(var(--disc-r) * 0.17); white-space: nowrap; }
+  .pick-say.on-back p { max-width: 15ch; }
   .pick-say .lead { font-size: 1.0625rem; max-width: 15ch; }
   .pick-say p { margin-top: 0.3rem; }
   .pick-say .acts { margin-top: 0; }
@@ -254,6 +253,8 @@
 .stage[data-zone='pick'][data-phase='sign'] .hint,
 .stage[data-zone='pick'][data-phase='sign'] .pad,
 .stage[data-zone='film'] .film-bar { opacity: 1; visibility: visible; transition: opacity 0.45s, visibility 0s; }
+/* Their card has to be back in the pack before there are words where it lay. */
+.stage[data-zone='pick'][data-phase='bury'] .on-bury { transition-delay: 0.7s, 0.7s; }
 /* Wait until the cards have made the screen. */
 .stage[data-zone='film'] .film-bar { transition-delay: 1.35s, 0s; }
 .stage:not([data-here], [data-zone='film'], [data-phase='held'], [data-phase='sign']) .plant { visibility: visible; }

@@ -226,7 +226,7 @@ export function drawFace(ctx, index, w, h, { rounded = true } = {}) {
 }
 
 /** The back: rings that grow out of his C mark, the same line weight all the way to the edge. */
-export function drawBack(ctx, w, h, { rounded = true } = {}) {
+export function drawBack(ctx, w, h, { rounded = true, frame = true } = {}) {
   ctx.save()
   if (rounded) roundRect(ctx, 0, 0, w, h, w * 0.052)
   else {
@@ -236,8 +236,8 @@ export function drawBack(ctx, w, h, { rounded = true } = {}) {
   ctx.fillStyle = STOCK
   ctx.fill()
   ctx.clip()
-  const m = Math.min(w, h * RATIO) * 0.058
-  roundRect(ctx, m, m, w - 2 * m, h - 2 * m, Math.min(w, h * RATIO) * 0.024)
+  const m = frame ? Math.min(w, h * RATIO) * 0.058 : 0
+  roundRect(ctx, m, m, w - 2 * m, h - 2 * m, m * 0.414)
   ctx.fillStyle = RED
   ctx.fill()
   ctx.clip()
