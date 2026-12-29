@@ -8,7 +8,10 @@ export function darkroom() {
   const images = {}
   const load = (url) => (images[url] ||= fetch(url).then((r) => { if (!r.ok) throw Error(url); return r.blob() }).then((b) => createImageBitmap(b)).catch((e) => { delete images[url]; throw e }))
   const jpeg = (c) => (c.convertToBlob ? c.convertToBlob({ type: 'image/jpeg', quality: 0.9 }) : new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9)))
+  const small = () => Promise.all([load('/img/finale-m.webp'), load('/img/finale-hand.webp')])
   return {
+    /** Fetches what the small pictures need, before the film takes up the line. */
+    warm() { small().catch(() => {}) },
     /** flat: the printed face. ink: the signature or null. The card as the camera saw it, first in steps out of focus, then sharp. */
     card({ flat, ink, steps }) {
       print = printCard(flat, ink)
@@ -21,7 +24,7 @@ export function darkroom() {
     },
     /** The photograph as it hangs in the header and beside the deck. */
     async small({ sharp }) {
-      const [photo, hand] = await Promise.all([load('/img/finale-m.webp'), load('/img/finale-hand.webp')])
+      const [photo, hand] = await small()
       const c = sheet(560, 840)
       drawPhoto(c.getContext('2d'), photo, hand, print, 0, 0, c.width, sharp)
       return jpeg(c)

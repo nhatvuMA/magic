@@ -45,11 +45,13 @@ async function order(job, data, pass = () => [data, []]) {
   if (!worker) return here(job, data)
   return new Promise((yes, no) => {
     const id = ++count
-    orders.set(id, { job, data, yes, no, timer: job === 'card' ? setTimeout(close, 12000) : 0 })
+    orders.set(id, { job, data, yes, no, timer: job === 'card' ? setTimeout(close, 6000) : 0 })
     worker.postMessage({ id, job, data: copy }, moved)
   })
 }
 
+/** Opens the darkroom before anybody needs it. */
+export const prepare = () => { if (open()) order('warm', {}).catch(() => {}) }
 /** From out of focus to sharp, as canvases that can hang on the page, each with the room around the card. */
 export async function developCard(flat, ink, steps) {
   const data = { flat, ink, steps }

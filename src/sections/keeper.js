@@ -3,7 +3,7 @@
 // is out of focus, so nobody notices when it becomes theirs.
 import { $, calm, gsap } from '../app.js'
 import { trick } from '../lib/trick.js'
-import { developSmall } from '../lib/develop.js'
+import { developSmall, prepare } from '../lib/develop.js'
 import { AT } from './act.js'
 
 export function keeper(last) {
@@ -88,6 +88,7 @@ export function keeper(last) {
   trick.on(bye)
   bye()
 
+  addEventListener('scroll', prepare, { passive: true, once: true })
   addEventListener('scroll', read, { passive: true })
   addEventListener('resize', read)
   read()
