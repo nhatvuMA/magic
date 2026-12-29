@@ -649,6 +649,7 @@ export class Deck {
     this.held.s = c.s * this.cardH
     this.heldFront.visible = this.heldBack.visible = true
     this.still = false
+    this.cast()
     this.setMode('held')
     return c.face
   }
@@ -675,6 +676,7 @@ export class Deck {
     const c = this.cards[this.chosen.slot]
     c.pos.copy(this.held.pos); c.quat.copy(this.held.quat); c.s = this.held.s / this.cardH; c.fade = 1; c.bend = 0
     this.chosen = null
+    this.cast()
     this.dropHeld()
     this.setMode('scroll')
   }
@@ -682,6 +684,7 @@ export class Deck {
   /** Bring every card back for another go. */
   reset() {
     this.chosen = null
+    this.cast()
     this.dropHeld()
   }
 

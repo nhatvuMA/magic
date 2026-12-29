@@ -18,6 +18,7 @@ const HAIR = 195, FINGERS = 2560, MID = [1212, 2040]
 const CARD_W = 353
 // Seconds on the stage's own clock: the card turns, is sharp, he names it, says the rest.
 const TURN = 1.8, SHARP = 3.2, NAME = 4.6, REST_OF_IT = 5.3, END = 6.2
+const SEEN = 0.5            // how far the curtain has to be up before the whole card can be seen
 // The card in steps from out of focus to sharp, in photograph pixels.
 const STEPS = [30, 19, 12, 7.5]
 
@@ -79,13 +80,15 @@ export function finale() {
   // ---------- the card ----------
   const flat = Object.assign(document.createElement('canvas'), { width: 820, height: 1145 })
   let looks = []             // as the camera saw it, from out of focus to sharp
+  let label = ''             // nobody hears it before the others can read it
+  const name = () => el.card.setAttribute('aria-label', (clock >= NAME && label) || 'A playing card, out of focus')
   async function paint() {
     const c = flat, x = c.getContext('2d')
     let ink = null
     if (trick.card) {
       ink = await inkImage()
       drawFace(x, trick.face, c.width, c.height, { rounded: false })
-      el.card.setAttribute('aria-label', `Your card, ${trick.card.spoken}${trick.signed ? ', with your signature on it' : ''}`)
+      label = `Your card, ${trick.card.spoken}${trick.signed ? ', with your signature on it' : ''}`
     } else {
       // Nobody picked: then the photograph already said so.
       x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height)
@@ -101,7 +104,7 @@ export function finale() {
       x.save(); x.translate(70, 88 + 150 * k); x.scale(k * press, k)
       lines.forEach((l, i) => x.fillText(l, 0, i * 222))
       x.restore()
-      el.card.setAttribute('aria-label', 'A card that reads: You won’t pick a card.')
+      label = 'A card that reads: You won’t pick a card.'
     }
     el.name.hidden = !trick.card
     // He names it. The two halves never break apart in the middle.
@@ -115,6 +118,7 @@ export function finale() {
     }).reverse())
     root.dataset.printed = ''
     layout()
+    name()
   }
   // Drawn as soon as there is a card, and otherwise not before the end comes near.
   const calmly = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 900 }) : setTimeout(r, 350)))
@@ -136,9 +140,9 @@ export function finale() {
   let told = trick.solved
   let seen = false
   let since = 0
-  trick.on(() => { if (!trick.solved && !calm) { clock = 0; told = false } })
+  trick.on(() => { if (!trick.solved) { told = false; if (!calm) clock = 0 } })
   const flags = {}
-  const flag = (name, v) => { if (flags[name] !== v) { flags[name] = v; root.toggleAttribute(`data-${name}`, v) } }
+  const flag = (key, v) => { if (flags[key] !== v) { flags[key] = v; root.toggleAttribute(`data-${key}`, v); if (key === 'name') name() } }
   /** How far the curtain is up, in screens: 1 is all the way. Without one, how far the chapter has come. */
   const curtain = () => (calm ? 1 : 0) - root.getBoundingClientRect().top / stage.clientHeight
 
@@ -167,7 +171,7 @@ export function finale() {
     flag('rest', clock >= REST_OF_IT)
     // Found, once they have had a moment to see it. Flying past on the way to the form does not count.
     const c = curtain()
-    if (clock >= SHARP && seen && (calm || (c > 0.7 && c < 2.6)) && trick.card && !trick.solved) {
+    if (clock >= SHARP && seen && (calm || (c > SEEN && c < 2.6)) && trick.card && !trick.solved) {
       const now = performance.now()
       since ||= now
       if (now - since > 400) trick.set({ solved: true })
@@ -183,15 +187,19 @@ export function finale() {
     // Whoever hurried past has not seen it. It is still out of focus when they come back.
     if (!on && !calm && clock < END && !trick.solved) { clock = 0; frame() }
   }, calm ? '-35% 0px' : '0px')
+  let from = 0, onward = true, moved = 0      // which way they are going, and since when they stand still
   if (!calm) gsap.ticker.add((_, ms) => {
     if (!seen || !geo || !looks.length) return
     if (clock >= END && (trick.solved || !trick.card) && told) return      // the picture stands still, and so does this
     const c = curtain(), dt = Math.min(ms, 50) / 1000
+    const now = performance.now()
+    if (Math.abs(c - from) > 0.01) { onward = c > from; from = c; moved = now }
     if (c < 0.4) return
     time += dt
-    if (c > 0.72 && c < 2.6) clock += dt
-    // Whoever scrolls on does not have to wait for it.
-    if (c > 1.3 && (clock > 0.1 && c < 2.3)) clock = Math.max(clock, TURN + span(c, 1.3, 1.9) * (END - TURN))
+    // It begins when the photograph is nearly all there, or as soon as they stop to look at the card.
+    if (c < 2.6 && (c > 0.72 || (c > SEEN && (clock > TURN || now - moved > 700)))) clock += dt
+    // Whoever scrolls on does not have to wait for it. Whoever comes back up from the form came for it.
+    if (onward && c > 1.3 && c < 2.3 && clock > 0.1) clock = Math.max(clock, TURN + span(c, 1.3, 1.9) * (END - TURN))
     clock = Math.min(clock, END)
     frame()
   })

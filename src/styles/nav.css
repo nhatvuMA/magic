@@ -61,7 +61,8 @@
 /* A phone zoomed in has room for the mark and the menu. The button is inside the menu as well. */
 @media (max-width: 19.99rem) { .nav-book { display: none; } }
 
-.opening { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+/* It belongs to the first screen: whoever comes back further down does not see it over what they were reading. */
+.opening { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; z-index: 100; pointer-events: none; }
 .opening svg { position: absolute; left: 50%; top: 50%; height: min(28vh, 15rem); width: auto; transform: translate(-50%, -50%); }
 .opening svg > path { fill: #fff; fill-rule: evenodd; }
 .opening mask path { fill: none; stroke: #fff; stroke-width: 70; stroke-dasharray: 1; }

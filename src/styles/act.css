@@ -249,7 +249,7 @@
 .stage[data-zone='pick'][data-phase='bury'] .on-bury,
 .stage[data-zone='pick'][data-phase='done'] .on-done,
 .stage[data-zone='pick'][data-phase='back'] .on-back,
-.stage[data-zone='pick'][data-phase='held'] .sign > *,
+.stage[data-zone='pick'][data-phase='held'] .sign-say,
 .stage[data-zone='pick'][data-phase='sign'] .sign > *,
 .stage[data-zone='pick'][data-phase='sign'] .hint,
 .stage[data-zone='pick'][data-phase='sign'] .pad,

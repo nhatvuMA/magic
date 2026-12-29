@@ -9,8 +9,9 @@ export function keepPlace() {
   let frame = 0
   let until = 0           // while the new size settles, the page is held in place:
   let frames = 0          // for half a second, and on a slow phone for as many frames as that takes elsewhere
-  const page = document.documentElement
-  let width = page.clientWidth, height = innerHeight
+  // (On a phone innerWidth also changes while two fingers zoom in.)
+  const across = () => handheld ? document.documentElement.clientWidth : innerWidth
+  let width = across(), height = innerHeight
 
   // Chapters with a stage that stays put are measured in screens, the others by the line people read along.
   function ruler(el) {
@@ -35,20 +36,23 @@ export function keepPlace() {
   }
 
   addEventListener('scroll', () => { moved = true }, { passive: true })
-  function turned() {
-    width = page.clientWidth; height = innerHeight
-    until = performance.now() + 500
-    frames = 24
-    lenis?.resize()
+  /** Has the shape changed? Then back to the same place, before anything is measured or drawn in the new one. */
+  function settle() {
+    // A phone changes its height all the time, for the address bar and the keyboard. That is not this.
+    if (across() !== width || (!handheld && innerHeight !== height)) {
+      width = across(); height = innerHeight
+      until = performance.now() + 500
+      frames = 24
+      lenis?.resize()
+    }
+    if (performance.now() >= until && frames <= 0) return false
+    frames--
+    back()
+    return true
   }
-  // A phone changes its height all the time, for the address bar and the keyboard. That is not this.
-  addEventListener('resize', () => { if (page.clientWidth !== width || (!handheld && innerHeight !== height)) turned() })
+  addEventListener('resize', settle)
   for (const e of ['touchstart', 'pointerdown', 'wheel', 'keydown']) addEventListener(e, () => { until = frames = 0 }, { passive: true })
   // First in line on every frame, so nothing on the page ever sees the wrong place.
-  gsap.ticker.add(() => {
-    // A turned tablet can show the new shape for a frame before it says so.
-    if (handheld && page.clientWidth !== width) turned()
-    if (performance.now() < until || frames > 0) { frames--; back() }
-    else if (moved && ++frame % 10 === 0 && page.clientWidth === width) note()
-  }, false, true)
+  gsap.ticker.add(() => { if (!settle() && moved && ++frame % 10 === 0) note() }, false, true)
+  return settle
 }

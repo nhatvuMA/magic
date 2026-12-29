@@ -37,7 +37,8 @@ Vercel recognizes the project (Vite) and needs no settings. `vercel.json` does t
 | `src/lib/photo.js` | The photograph: light, lens and grain |
 | `src/lib/darkroom.js`, `develop.js` | Makes those pictures in the background, so the page never has to wait for them |
 | `src/lib/send.js`, `asked.js` | Both forms, and how an enquiry is worded |
-| `src/lib/place.js` | Keeps the visitor's place when a phone is turned |
+| `src/lib/mark.js` | His mark as lines. `vite.config.js` puts it into the page, so it draws itself before the script is there |
+| `src/lib/place.js` | Keeps the visitor's place when a phone or tablet is turned |
 | `src/styles/base.css` | Colors, type sizes and buttons |
 | `src/styles/plain.css` | The page for browsers where the script never arrives |
 | `src/styles/contrast.css` | High contrast themes |

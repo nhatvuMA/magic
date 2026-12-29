@@ -316,7 +316,8 @@ export function act() {
     const face = deck.take(slot)
     if (face == null) return
     clearTimeout(idle)
-    hurry = false
+    pen?.destroy()
+    pen = null
     setPhase('held')
     note.textContent = swaps ? 'Now nobody can say I made you take it. Sign it, so there’s only one like it.' : 'Sign it, so there’s only one like it. A scribble will do.'
     // Only a screen reader hears the name, and can find it again on the card. He never asks for it.
@@ -339,17 +340,18 @@ export function act() {
     pen = new Ink(el.pad, { onStart: () => { stage.dataset.inked = '' } })
     delete stage.dataset.inked
     if (idleFocus()) $('[data-give]', stage).focus({ preventScroll: true })
-    if (hurry) give()
+    arrived = performance.now()
   }
 
   const keep = () => trick.set({ face: deck.chosen.face, ink: pen?.toData() ?? null })
 
-  let hurry = false             // pressed while the card was still on its way up
+  // The buttons appear where a finger may just have tapped the fan. A second tap is not an answer yet.
+  let arrived = 0
+  const hasty = (e) => !!e?.detail && performance.now() - arrived < 350
   let keys = false              // given back without a pointer: a keyboard or a screen reader
   async function give(e) {
+    if (phase !== 'sign' || hasty(e)) return
     if (e) keys = e.detail === 0
-    if (phase === 'held') hurry = true
-    if (phase !== 'sign') return
     keep()
     line2.textContent = trick.signed ? 'Somewhere in here is the card you signed.' : 'Somewhere in here is your card.'
     setPhase('bury')
@@ -366,8 +368,8 @@ export function act() {
   const rest = (node) => { if (idleFocus()) { node.tabIndex = -1; node.focus({ preventScroll: true }) } return document.activeElement === node }
 
   // A change of mind. A real magician offers it, because it proves the choice was free.
-  function swap() {
-    if (phase !== 'sign') return
+  function swap(e) {
+    if (phase !== 'sign' || hasty(e)) return
     pen?.destroy()
     pen = null
     swaps++
@@ -411,18 +413,18 @@ export function act() {
     const fall = geo.h - (stop.getBoundingClientRect().top - stage.getBoundingClientRect().top) + 20
     const under = () => !!lenis?.isLocked       // the glide is on its way
     const glide = (duration, easing) => goTo($('#film'), { duration, easing, lock: true, done: () => quit() })
-    const gently = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)     // from a standstill
     const show = gsap.timeline({ delay: 3, paused: keys })
       .to(stop, { y: -geo.disc * 0.045, duration: 0.2, ease: 'power2.out' })
       .to(stop, { y: fall, rotation: 50, duration: 0.72, ease: 'power2.in' })
-      .call(() => { document.hidden || fingers ? leave() : glide(2.1, gently) }, null, '-=0.16')
+      .call(() => { document.hidden || fingers ? leave() : glide(2.1, (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)) }, null, '-=0.16')
 
-    function follow(rested) {
+    // Nothing on the screen moves while the page goes there, so the sooner the film begins, the better.
+    function follow() {
       if (under() || !menu.hidden) return
       if (phase !== 'done') return quit()
       show.kill()
       gsap.to(stop, { y: fall, rotation: 50, duration: 0.6, ease: 'power2.in' })
-      rested === true ? glide(1.7, gently) : glide(1.3, (t) => 1 - (1 - t) ** 3)       // at the speed they already have
+      glide(1.3, (t) => 1 - (1 - t) ** 3)
     }
     function leave() {
       const moving = under()
@@ -446,7 +448,7 @@ export function act() {
       },
       // A swipe is left to finish first. Then it is clear where they were going.
       touchstart() { settled = null; from = y; leave() },
-      touchend() { settled = () => { if (y > from + 0.08) follow(true) } },
+      touchend() { settled = () => { if (y > from + 0.012) follow() } },
       touchcancel() { on.touchend() },
       pointerdown(e) { if (e.pointerType !== 'touch') leave() },
       keydown(e) {

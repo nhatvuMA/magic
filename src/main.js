@@ -47,7 +47,7 @@ const last = finale()
 book()
 spreads()
 const photo = keeper(last)
-keepPlace()
+const settle = keepPlace()
 document.querySelector('[data-year]').textContent = new Date().getFullYear()
 page.dataset.ready = ''
 
@@ -57,7 +57,8 @@ const measure = () => { crowd.layout(); web.layout(); last.layout(); header.read
 const ready = Promise.race([Promise.all([fonts, portrait]), wait(2500)]).then(() => { first.layout() })
 opening(ready, (instant) => first.open(instant)).then(measure)
 // Lines are fitted to the letter, so measure again whenever the typeface turns up.
-const again = () => { forget(); first.layout(); measure() }
+// (A turned tablet reports its fonts before it reports its new shape.)
+const again = () => { forget(); settle(); first.layout(); measure() }
 document.fonts.ready.then(again)
 document.fonts.addEventListener?.('loadingdone', again)
 let timer

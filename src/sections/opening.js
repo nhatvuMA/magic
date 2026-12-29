@@ -17,7 +17,7 @@ export function opening(ready, onOpen) {
   const threads = $$('mask path', box)
   const disc = $('.disc').getBoundingClientRect()
   const cx = disc.left + disc.width / 2, cy = disc.top + disc.height / 2
-  gsap.set(box, { '--x': `${cx}px`, '--y': `${cy}px` })
+  gsap.set(box, { '--x': `${cx}px`, '--y': `${cy + scrollY}px` })
   gsap.set(stage, { clipPath: `circle(0px at ${cx}px ${cy}px)` })
 
   // The threads draw themselves from the first moment, long before this script is here (nav.css).
