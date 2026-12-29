@@ -1,4 +1,4 @@
-// "Let's make some magic." The visitor's card lies beside the form while they fill it in.
+// The booking form. The visitor's card lies beside it while they fill it in.
 import { $, $$, goTo, say } from '../app.js'
 import { drawFace } from '../lib/cards.js'
 import { inkImage, trick } from '../lib/trick.js'
@@ -27,7 +27,7 @@ export function book() {
     if (ink) x.drawImage(ink, 0, 0, canvas.width, canvas.height)
     canvas.setAttribute('aria-label', `Your card, ${trick.card.spoken}${trick.signed ? ', signed' : ''}`)
     const name = trick.card.spoken
-    $('p', box).textContent = `This one’s yours. I’ll add ${name} to your message, so I know it’s you.`
+    $('p', box).textContent = `I’ll add ${name} to your message.`
   }
   // Whoever has seen the finale is thinking it. He says it first.
   function blame() {

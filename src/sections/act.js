@@ -4,7 +4,7 @@
 //   pick   the heap sweeps up into a fan
 //   film   cards come back, lock edge to edge, turn over, and are his film
 // Scrolling moves between them. Taking and signing a card runs on its own clock and never holds the page.
-import { $, $$, calm, clamp, drift, goTo, gsap, hold, lenis, lerp, onScreen, phone, say, smooth, span, stir, touch } from '../app.js'
+import { $, $$, calm, clamp, drift, goTo, gsap, handheld, hold, lenis, lerp, onScreen, phone, say, smooth, span, stir, touch } from '../app.js'
 import { Deck, hasWebGL } from '../stage/deck.js'
 import { FlatDeck } from '../stage/flat.js'
 import { cardInfo } from '../lib/cards.js'
@@ -32,7 +32,7 @@ export function act() {
   const stage = $('.stage', root)
   const el = {
     disc: $('.disc', stage), dark: $('.stage-dark', stage), him: $('.him', stage), img: $('.him img', stage),
-    name: $('.name-line', stage), front: $('.deck-front', stage), back: $('.deck-back', stage),
+    name: $('.name-line', stage), deck: $('.deck', stage),
     hit: $('.fan-hit', stage), pad: $('.pad', stage), hint: $('.hint', stage),
     film: $('.film', stage), video: $('.film video', stage), sound: $('[data-sound]', stage), halt: $('[data-halt]', stage),
     plant: $('.plant', stage), print: $('.plant img', stage), cue: $('.cue-light', stage),
@@ -43,7 +43,7 @@ export function act() {
 
   const small = Math.min(innerWidth, innerHeight) < 700
   const gl = hasWebGL()
-  const deck = gl ? new Deck({ front: el.front, back: el.back, small, calm }) : new FlatDeck({ stage, front: el.front })
+  const deck = gl ? new Deck({ front: el.deck, small, light: handheld, calm }) : new FlatDeck({ stage, front: el.deck })
   if (trick.face != null) { deck.remember(trick.face); deck.turnT = 9 }
 
   // idle: nothing taken. held, sign: a card in the hand. bury: shuffling. burst: the deck
@@ -54,6 +54,7 @@ export function act() {
   let opened = 0                // 0 to 1 while the name spreads out in the opening
   let flood = 0                 // 0 to 1 as the spotlight widens to fill the stage
   let geo = {}
+  let outlined = false
   let rested = { y: -1, at: 0 }  // since when the page has been standing still
   let theirs = false            // at "Gone.": they have taken the page over from the glide
   let settled = null            // runs once, as soon as the page has come to rest
@@ -66,6 +67,7 @@ export function act() {
   // ---------- the name, set to the exact width of the stage ----------
   const wordmark = new Line(letters)
   const line = $('[data-idle]', stage)
+  if (touch) line.textContent = 'Slide along the fan. Let go to take one.'
   let idle
   const offs = letters.map(() => 0)
   const pull = letters.map(() => 0)
@@ -87,6 +89,7 @@ export function act() {
     const disc = parseFloat(getComputedStyle(el.disc).width) / 2
     const box = el.img.getBoundingClientRect(), s = stage.getBoundingClientRect()
     deck.body = box.height ? { x: (w - box.width) / 2, y: box.top - s.top, w: box.width, h: box.height } : null
+    if (gl && !outlined && el.img.naturalWidth) { outlined = true; deck.outline(el.img) }
     geo = {
       w, h, pad, size, mobile, disc,
       nameY: h - floor - base * size,
@@ -230,7 +233,8 @@ export function act() {
     if (tone !== stage.dataset.nav) { stage.dataset.nav = tone; dispatchEvent(new Event('tone')) }
     el.disc.style.transform = `translate(${-ptrX() * 10}px, ${cy - geo.discY}px) scale(${Math.max(0.0001, r / geo.disc)})`
     // He stands still while the cards look for their place on him.
-    el.img.style.setProperty('--px', `${ptrX() * 9 * (1 - clamp(s3 * 4))}px`)
+    deck.shift = ptrX() * 9 * (1 - clamp(s3 * 4))
+    el.img.style.setProperty('--px', `${deck.shift}px`)
 
     if (deck.reach >= 0.98 && zone === 'pick') deck.turnOver()
     const z = y >= AT.film ? 'film' : y >= (calm ? 0.55 : PICK) && (s3 > 2.45 || zone === 'pick') ? 'pick' : 'hero'
@@ -281,7 +285,7 @@ export function act() {
     }
     if (z === 'pick') { words(); setTimeout(() => { if (zone === 'pick') loadFilm() }, 400) }
     clearTimeout(idle)
-    if (z === 'pick' && phase === 'idle') idle = setTimeout(() => { line.textContent = touch ? 'Slide along the fan. Let go to take one.' : 'Take your time.' }, 8000)
+    if (z === 'pick' && phase === 'idle' && !touch) idle = setTimeout(() => { line.textContent = 'Take your time.' }, 8000)
   }
 
   // ---------- the pick ----------
@@ -292,12 +296,11 @@ export function act() {
   const note = $('[data-sign-note]', stage)
   const line2 = $('[data-bury]', stage)
   function words() {
-    const [h, p, again] = trick.solved
-      ? ['Back again?', 'You know how it ends. Don’t tell anyone.', 'Let someone else try']
-      : ['Still looking.', 'It’s not up here. I checked.', 'Start again with another card']
+    const [h, p] = trick.solved
+      ? ['Once more?', 'This time, hand it to someone else.']
+      : ['Not here.', 'I’ll find it further down.']
     $('[data-back-h]', stage).textContent = h
     $('[data-back-p]', stage).textContent = p
-    $('[data-again]', stage).textContent = again
   }
   let swaps = 0
 
@@ -308,7 +311,7 @@ export function act() {
     clearTimeout(idle)
     hurry = false
     setPhase('held')
-    note.textContent = swaps ? 'Good. Now nobody can say I made you take it. Sign it, so there’s only one like it.' : 'Sign it, so there’s only one like it. A scribble will do. It isn’t binding.'
+    note.textContent = swaps ? 'Now nobody can say I made you take it. Sign it, so there’s only one like it.' : 'Sign it, so there’s only one like it. A scribble will do.'
     // Only a screen reader hears the name, and can find it again on the card. He never asks for it.
     el.pad.setAttribute('aria-label', `Your card, ${info().spoken}. Sign it with your mouse or finger, or just give it back.`)
     say(`You are holding ${info().spoken}. Only you can hear this. Sign it if you like, then give it back.`)
@@ -597,7 +600,7 @@ export function act() {
   let rw = innerWidth, rh = innerHeight, timer
   addEventListener('resize', () => {
     // Phone browsers resize when the address bar hides. Only a real change matters.
-    if (touch && innerWidth === rw && Math.abs(innerHeight - rh) < 140) return
+    if (handheld && innerWidth === rw && Math.abs(innerHeight - rh) < 140) return
     rw = innerWidth; rh = innerHeight
     clearTimeout(timer)
     timer = setTimeout(layout, 80)

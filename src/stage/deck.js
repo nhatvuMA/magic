@@ -76,6 +76,10 @@ const FRAG = /* glsl */ `
   uniform float uGel;
   uniform float uSingle;
   uniform float uDim;
+  uniform float uHere;       // is he standing there
+  uniform sampler2D uHim;    // his picture. Only its outline is used
+  uniform vec4 uHimBox;      // and where it is, in stage pixels: left, top, width, height
+  uniform vec2 uPixel;       // canvas pixels for every stage pixel, and the height of the canvas
   varying vec2 vCard;
   varying float vFace;
   varying float vBlur;
@@ -93,6 +97,12 @@ const FRAG = /* glsl */ `
     float soft = aa + vBlur * 0.16;
     float a = 1.0 - smoothstep(-soft, soft * 0.6, d);
     if (wall && uRound < 0.02) a = step(max(abs(vCard.x), abs(vCard.y)), 0.5015);
+    // All cards are drawn at once, on a canvas in front of him. Where one is further back than he is,
+    // it leaves out his outline, so it looks as if he stood between them.
+    if (uHere > 0.5 && vP.z < 0.0) {
+      vec2 on = (vec2(gl_FragCoord.x, uPixel.y - gl_FragCoord.y) / uPixel.x - uHimBox.xy) / uHimBox.zw;
+      if (all(greaterThan(on, vec2(0.0))) && all(lessThan(on, vec2(1.0)))) a *= 1.0 - smoothstep(0.4, 1.0, texture2D(uHim, vec2(on.x, 1.0 - on.y)).a);
+    }
     if (a < 0.004) discard;
 
     // Three.js flips the winding for back-side materials, so they say which side they are.
@@ -138,11 +148,12 @@ export function hasWebGL() {
 }
 
 export class Deck {
-  constructor({ front, back, small = false, calm = false, seed = 11 }) {
+  constructor({ front, small = false, light = false, calm = false, seed = 11 }) {
     this.front = front
-    this.back = back
-    this.back2d = back ? back.getContext('2d') : null
     this.small = small
+    this.light = light      // a phone or a tablet: fewer pixels to draw
+    this.drops = 0          // how often it turned out to be too many
+    this.seen = this.slow = 0
     this.calm = calm        // reduced motion: every pose is reached at once, nothing drifts
     this.bar = 0            // room kept free under the film, in pixels
     this.clear = []         // boxes of text the flying cards stay out of
@@ -160,6 +171,7 @@ export class Deck {
     this.landed = false     // every card is in place, so he can go, or come back, unseen
     this.cover = 0          // for how long, in seconds
     this.body = null        // where his picture stands, in stage pixels
+    this.shift = 0          // and how far he leans away from the pointer
     this.pointer = { x: 0, y: 0, tx: 0, ty: 0, inside: false }
     this.hover = -1
     this.hoverSoft = -1
@@ -169,7 +181,7 @@ export class Deck {
     this.room = null        // { top, bottom }: space for the held card, when the words need the rest
     this.listeners = {}
 
-    const r = (this.renderer = new THREE.WebGLRenderer({ canvas: front, alpha: true, antialias: !small, powerPreference: 'high-performance' }))
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas: front, alpha: true, antialias: false /* the shader draws its own soft edges */, powerPreference: 'high-performance' }))
     r.setClearColor(0x000000, 0)
     r.outputColorSpace = THREE.LinearSRGBColorSpace // colours are already what we want on screen
     this.scene = new THREE.Scene()
@@ -194,6 +206,10 @@ export class Deck {
       uGel: { value: 0.85 },
       uSingle: { value: 0 },
       uDim: { value: 1 },
+      uHere: { value: 0 },
+      uHim: { value: null },
+      uHimBox: { value: new THREE.Vector4(0, 0, 1, 1) },
+      uPixel: { value: new THREE.Vector2(1, 1) },
     }
     const geo = new THREE.PlaneGeometry(1, 1, 16, 8)
     this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.uniforms, transparent: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false })
@@ -255,8 +271,21 @@ export class Deck {
     t.colorSpace = THREE.NoColorSpace
     t.generateMipmaps = true
     t.minFilter = THREE.LinearMipmapLinearFilter
-    t.anisotropy = this.small ? 2 : 8
+    t.anisotropy = this.small ? 2 : this.light ? 4 : 8
     return t
+  }
+
+  /** His picture, for its outline. */
+  outline(img) {
+    const c = document.createElement('canvas')
+    c.width = Math.min(1024, img.naturalWidth)
+    c.height = Math.round((c.width * img.naturalHeight) / img.naturalWidth)
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+    const t = (this.uniforms.uHim.value = new THREE.CanvasTexture(c))
+    t.colorSpace = THREE.NoColorSpace
+    t.generateMipmaps = false
+    t.minFilter = THREE.LinearFilter
+    this.wake()
   }
 
   /** Hand over the film: a playing video element, or an image to stand in for it. */
@@ -324,10 +353,12 @@ export class Deck {
     const w = (this.w = this.front.clientWidth || window.innerWidth || 1)
     const h = (this.h = this.front.parentElement?.clientHeight || window.innerHeight || 1)
     const deep = (this.deep = Math.max(h, this.front.clientHeight))      // the canvas goes on under a phone browser's bars
-    const dpr = Math.min(window.devicePixelRatio || 1, this.small ? 2 : 1.75)
+    // As sharp as the screen, within what the device can draw sixty times a second.
+    const most = (this.light ? 2.1e6 : 6.4e6) * 0.6 ** this.drops
+    const dpr = Math.min(window.devicePixelRatio || 1, this.small ? 2 : 1.75, Math.max(1, Math.sqrt(most / (w * deep))))
     this.renderer.setPixelRatio(dpr)
     this.renderer.setSize(w, deep, false)
-    if (this.back) { this.back.width = this.front.width; this.back.height = this.front.height }
+    this.uniforms.uPixel.value.set(dpr, this.front.height)
     const D = (this.D = Math.max(1100, h * 1.35))
     this.camera.fov = (2 * Math.atan(h / 2 / D) * 180) / Math.PI
     this.camera.aspect = w / h
@@ -765,20 +796,21 @@ export class Deck {
   render() {
     const vis = this.cards.filter((c) => c.fade > 0.01 && c.s > 0.01 && c.slot !== this.chosen?.slot)
     vis.sort((p, q) => p.pos.z - q.pos.z)
-    const layered = this.back2d && this.here && (this.mode === 'scroll' || this.mode === 'open')
-    if (layered) {
-      // Cards behind Caesar go to a canvas under his portrait, the rest fly in front of him.
-      this.write(vis.filter((c) => c.pos.z < 0))
-      this.renderer.render(this.scene, this.camera)
-      this.back2d.clearRect(0, 0, this.back.width, this.back.height)
-      this.back2d.drawImage(this.front, 0, 0)
-      this.write(vis.filter((c) => c.pos.z >= 0))
-      this.backDirty = true
-    } else {
-      if (this.backDirty) { this.back2d.clearRect(0, 0, this.back.width, this.back.height); this.backDirty = false }
-      this.write(vis)
-    }
+    const u = this.uniforms, b = this.body
+    u.uHere.value = b && u.uHim.value && this.here && (this.mode === 'scroll' || this.mode === 'open') ? 1 : 0
+    if (b) u.uHimBox.value.set(b.x + this.shift, b.y, b.w, b.h)
+    this.write(vis)
     this.renderer.render(this.scene, this.camera)
+  }
+
+  // A device that cannot keep up gets fewer pixels to draw. Twice at most: one that is saving its
+  // battery stays slow whatever it draws.
+  judge(ms) {
+    if (ms > 120 || this.drops > 1) { this.seen = this.slow = 0; return }     // another tab, or a hiccup
+    if (ms > 22) this.slow++
+    if (++this.seen < 50) return
+    if (this.slow > 25) { this.drops++; this.resize() }
+    this.seen = this.slow = 0
   }
 
   /** Something other than a card has changed. */
@@ -794,10 +826,10 @@ export class Deck {
     let last = performance.now()
     const loop = (now) => {
       if (!this.running) return
-      const dt = Math.min(0.05, (now - last) / 1000)
+      const ms = now - last
       last = now
-      this.update(dt)
-      if (this.rest < 1.5) this.render()      // a picture that stands still is not drawn again
+      this.update(Math.min(0.05, ms / 1000))
+      if (this.rest < 1.5) { this.render(); if (this.mode !== 'wait') this.judge(ms) }      // a picture that stands still is not drawn again
       this.raf = requestAnimationFrame(loop)
     }
     this.raf = requestAnimationFrame(loop)

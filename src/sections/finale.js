@@ -1,130 +1,120 @@
-// The finale. The photograph from the beginning comes back, and the card that was out of
-// focus the whole time turns out to be the one the visitor signed.
+// The ending. The red chapter lifts like a curtain, and behind it stands the photograph from the
+// beginning, as tall as the screen. The card over his palm is still out of focus. Then it turns,
+// comes into focus, and it is the one the visitor signed.
 //
-// Everything is placed in photograph pixels (2000 x 3000) and projected to the screen by one
-// small camera, so the card stays glued to the picture until it comes out of it.
-import { $, calm, clamp, gsap, lerp, near, onScreen, phone, say, smooth, span, touch } from '../app.js'
+// The curtain is nothing but the page scrolling: the stage waits behind it and stays put. What
+// happens on the stage keeps its own time, so an uneven swipe cannot make it stutter, and each
+// frame only moves and fades pictures that were finished before.
+import { $, calm, clamp, gsap, handheld, lerp, near, onScreen, say, smooth, span } from '../app.js'
 import { mixQuad, quadMatrix } from '../lib/quad.js'
 import { drawFace } from '../lib/cards.js'
-import { MARK_H, MARK_PATH, MARK_W } from '../lib/mark.js'
 import { inkImage, trick } from '../lib/trick.js'
-import { drawPhoto, FLOAT, PHOTO, PRINT, printCard, REST } from '../lib/photo.js'
+import { drawPhoto, FLOAT, PHOTO, PRINT, printCard, REST, soften } from '../lib/photo.js'
 
 const PW = PHOTO.w, PH = PHOTO.h
-// What the camera looks at, in photograph pixels: the card in the air, then the card and his hand.
-const FLOAT_C = [1216, 2066]
-const REST_C = [1212, 2058]
-const CARD = { w: 353, h: 546 }      // about what the card covers
-const PUPIL = [0.802, 0.352]
-const FRAMES = 9
-const T = 3             // scroll travel, in screens
+// Heights in the photograph, and the middle of the card.
+const HAIR = 195, BROWS = 620, FINGERS = 2560, MID = [1212, 2040]
+const CARD_W = 353
+// Seconds on the stage's own clock: the card turns, is sharp, he names it, says the rest.
+const TURN = 1.8, SHARP = 3.2, NAME = 3.9, REST_OF_IT = 4.5, END = 5.4
+// The card in steps from out of focus to sharp, in photograph pixels.
+const STEPS = [30, 19, 12, 7.5]
 
 export function finale() {
   const root = $('.fin')
   const stage = $('.fin-stage', root)
   const el = {
-    think: $('.fin-think', root), hush: $('.fin-hush', root), eyes: $('.fin-eyes', root), view: $('.fin-view', root),
-    cam: $('.fin-cam', root), card: $('.fin-card', root), face: $('.fin-card canvas', root), dot: $('.fin-dot', root), end: $('.fin-end', root),
+    cam: $('.fin-cam', root), photo: $('.fin-photo', root), card: $('.fin-card', root),
+    safe: $('.fin-safe', root), look: $('.fin-look', root), end: $('.fin-end', root), name: $('.fin-end h2', root),
   }
+  near(root, () => { for (const im of root.querySelectorAll('img')) { im.loading = 'eager'; im.decode?.().catch(() => {}) } }, '250% 0px')
 
-  // ---------- his eyes, nine frames from his own film ----------
-  const frames = []
-  let shut = 0            // frame on screen, 0 closed, 8 open
-  let want = 0
-  let blinkAt = 0
-  near(root, () => {
-    for (let i = 0; i < FRAMES; i++) {
-      const im = new Image()
-      im.src = `/img/eyes/${i}.webp`
-      im.decode().then(() => { frames[i] = im; if (i === Math.round(shut)) drawEyes() }, () => {})
-    }
-  }, '250% 0px')
+  // ---------- where everything stands ----------
+  let geo = null
+  /** The photograph at k screen pixels for each of its own, standing with a given height at y. */
+  const place = (k, at, y, x) => ({ k, x, y: y - at * k })
+  /** The same picture a little smaller, around the card. */
+  const back = ({ k, x, y }, s) => ({ k: k * s, x: x + MID[0] * k * (1 - s), y: y + MID[1] * k * (1 - s) })
 
-  let geo = {}
   function layout() {
-    const w = stage.clientWidth, h = stage.clientHeight
-    const small = phone()
-    const close = small ? Math.min((w * 0.7) / CARD.w, (h * 0.52) / CARD.h) : (h * 0.54) / CARD.h
-    const bar = 68
-    // On a phone the words and the button below it have to fit too.
-    const printH = small ? Math.min(h * 0.52, w * 1.1, h - bar - 52 - el.end.offsetHeight) : Math.min(h * 0.8, w * 0.52)
-    const wide = printH / PH
-    const at = [w / 2, h * 0.5]                                       // where the light rests
-    const print = small ? [w / 2, bar + printH / 2 + Math.max(14, printH * 0.055)] : [w * 0.29, h * 0.52]
-    geo = {
-      w, h, small, close, wide, at, print, printH,
-      travel: root.offsetHeight - h,
-      spot: small ? h * 0.35 : h * 0.43, reach: Math.hypot(w, h) * 0.62,
-      c0: [at[0] - close * 0.94 * FLOAT_C[0], at[1] - close * 0.94 * FLOAT_C[1]],
-      c1: [at[0] - close * REST_C[0], at[1] - close * REST_C[1]],
-      c2: [print[0] - (wide * PW) / 2, print[1] - (wide * PH) / 2],
-      cardW: CARD.w * 1.1 * close,
+    const w = stage.clientWidth, h = el.safe.clientHeight      // the part no browser bar ever covers
+    if (!w) return
+    const bar = $('.nav').offsetHeight, gutter = parseFloat(getComputedStyle(el.end).right) || 20
+    const tall = w / h < 1.12
+    root.toggleAttribute('data-tall', tall)
+    let start, close, words
+    if (!tall) {
+      // He stands on the left and the words begin where he ends, level with the card.
+      const k = h * 0.000402
+      const x = Math.max(w * 0.54 - PW * k - h * 0.049, -150 * k)
+      const from = x + PW * k + h * 0.049
+      close = words = place(k, 0, h * -0.0267, x)
+      start = back(close, 0.95)
+      const size = clamp(Math.min((w - from - gutter) / 7.15, h * 0.0935), 26, 150)
+      Object.assign(el.end.style, { left: `${from}px`, bottom: `${h - words.y - 2346 * k}px`, fontSize: `${size}px` })
+      Object.assign(el.look.style, { left: `${from}px`, bottom: '', top: `${words.y + MID[1] * k}px` })
+    } else {
+      // He fills the width, and the words stand below his hand. On a phone his hair goes behind
+      // the header, so the card can be larger.
+      const small = w < 600, foot = Math.max(20, h * 0.03)
+      el.end.style.fontSize = `${clamp(Math.min((w - gutter * 2) / 7.15, h * 0.066), 28, 96)}px`
+      Object.assign(el.end.style, { left: '', bottom: `${foot}px` })
+      Object.assign(el.look.style, { left: '', top: '', bottom: `${foot}px` })
+      const fit = (low, most) => {
+        const k = small ? Math.min((w * most) / PW, (low - bar - 8) / (FINGERS - BROWS)) : (low - bar + 6) / (FINGERS - HAIR)
+        return place(k, FINGERS, low, PW * k > w ? clamp(w / 2 - 1230 * k, w - PW * k, 0) : w / 2 - 1080 * k)
+      }
+      words = fit(h - foot - el.end.offsetHeight - 10, 1.2)
+      close = fit(h - foot - el.look.offsetHeight - 14, 1.38)
+      start = back(close, 0.96)
     }
-    const px = geo.cardW / PRINT.w
-    geo.cardH = PRINT.h * px
-    geo.pad = PRINT.pad * px
-    Object.assign(el.cam.style, { width: `${PW * close}px`, height: `${PH * close}px`, '--edge': '' })
-    el.cam.style.setProperty('--edge', `${(printH * (PW / PH) * 0.04 * close) / wide}px`)
-    Object.assign(el.card.style, { width: `${geo.cardW + geo.pad * 2}px`, height: `${geo.cardH + geo.pad * 2}px` })
-    Object.assign(el.end.style, small ? { top: `${print[1] + printH / 2 + 22}px`, left: '' } : { top: '', left: `${print[0] + (printH * PW) / PH / 2 + w * 0.055}px` })
-    // The eyes fill a wide screen. In a narrower window they are a letterbox band, on a phone with one eye in it.
-    const strip = w / h < 1.25
-    const band = strip ? { y: h * 0.2, h: h * 0.46 } : { y: 0, h }
-    const s = Math.max(w / 1440, band.h / 810)
-    const iw = 1440 * s, ih = 810 * s
-    const ix = clamp(strip ? w * 0.56 - iw * PUPIL[0] : (w - iw) / 2, w - iw, 0)
-    const iy = band.y + (band.h - ih) / 2
-    geo.eye = { ix, iy, iw, ih, band, px: ix + iw * PUPIL[0], py: iy + ih * PUPIL[1] }
-    // As sharp as the frames and the screen allow.
-    geo.fine = clamp(Math.min(devicePixelRatio || 1, 1440 / iw), 1, 2)
-    el.eyes.width = w * geo.fine; el.eyes.height = h * geo.fine
-    drawEyes()
-    frame(true)
-  }
-
-  function drawEyes() {
-    const im = frames[Math.round(shut)], e = geo.eye
-    if (!im || !e) return
-    const x = el.eyes.getContext('2d')
-    x.setTransform(geo.fine, 0, 0, geo.fine, 0, 0)
-    x.clearRect(0, 0, geo.w, geo.h)
-    x.save(); x.beginPath(); x.rect(0, e.band.y, geo.w, e.band.h); x.clip()
-    x.drawImage(im, e.ix, e.iy, e.iw, e.ih)
-    x.restore()
+    const k = Math.max(close.k, words.k), cardW = CARD_W * k
+    geo = { w, h, k, start, close, words, cardW, cardH: cardW * (PRINT.h / PRINT.w) }
+    Object.assign(el.cam.style, { width: `${PW * k}px`, height: `${PH * k}px` })
+    Object.assign(el.card.style, { width: `${geo.cardW}px`, height: `${geo.cardH}px` })
+    frame()
   }
 
   // ---------- the card ----------
   const flat = Object.assign(document.createElement('canvas'), { width: 820, height: 1145 })
+  const print = document.createElement('canvas')
+  let looks = []             // from out of focus to sharp
   async function paint() {
     const c = flat, x = c.getContext('2d')
     let ink = null
     if (trick.card) {
       ink = await inkImage()
       drawFace(x, trick.face, c.width, c.height, { rounded: false })
-      el.face.setAttribute('aria-label', `Your card, ${trick.card.spoken}${trick.signed ? ', with your signature on it' : ''}`)
-      el.think.innerHTML = 'All right.<br>Think of<br>your card.'
-      el.hush.textContent = 'Don’t say it out loud.'
+      el.card.setAttribute('aria-label', `Your card, ${trick.card.spoken}${trick.signed ? ', with your signature on it' : ''}`)
     } else {
       // Nobody picked: then the photograph already said so.
       x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height)
       x.fillStyle = '#000'
       x.textAlign = 'left'
-      x.font = "900 176px 'Science Gothic'"
-      try { x.fontStretch = 'condensed' } catch { /* not supported: slightly wider letters */ }
-      const lines = ['You', 'won’t', 'pick a', 'card.']
-      const widest = Math.max(...lines.map((l) => x.measureText(l).width))
-      const k = Math.min(1.25, (c.width - 130) / widest)
-      x.save(); x.translate(65, 92); x.scale(k, k)
-      lines.forEach((l, i) => x.fillText(l, 0, 150 + i * 178))
+      x.font = "900 200px 'Science Gothic'"
+      // Safari has no narrow letters here, so it gets the normal ones pressed together a little.
+      const press = 'fontStretch' in x ? 1 : 0.91
+      if (press === 1) x.fontStretch = 'condensed'
+      const lines = ['You', 'won’t', 'pick', 'a card.']
+      const k = Math.min(1.3, (c.width - 140) / (press * Math.max(...lines.map((l) => x.measureText(l).width))))
+      // High enough that his thumb never covers a word.
+      x.save(); x.translate(70, 88 + 150 * k); x.scale(k * press, k)
+      lines.forEach((l, i) => x.fillText(l, 0, i * 222))
       x.restore()
-      x.save(); x.translate(65, c.height - 235); x.scale(170 / MARK_H, 170 / MARK_H); x.fill(new Path2D(MARK_PATH), 'evenodd'); x.restore()
-      el.face.setAttribute('aria-label', 'A card that reads: You won’t pick a card.')
-      el.think.innerHTML = 'You never<br>took a card.'
-      el.hush.textContent = 'I know.'
+      el.card.setAttribute('aria-label', 'A card that reads: You won’t pick a card.')
     }
+    el.name.hidden = !trick.card
+    // He names it. The two halves never break apart in the middle.
+    el.name.textContent = trick.card ? `${trick.card.spoken.replace(/^t/, 'T').replace(/ of /, ' of\u00a0')}.` : ''
     root.toggleAttribute('data-picked', !!trick.card)
-    $('h2', el.end).textContent = trick.card ? 'You become part of it.' : 'There’s still time.'
-    printCard(c, ink, el.face)
+    printCard(c, ink, print)
+    looks = [...STEPS.map((r) => soften(print, r)), { canvas: print, margin: PRINT.pad / PRINT.w }]
+    // The sharper one always lies below the softer one and shows as that fades.
+    el.card.replaceChildren(...looks.map(({ canvas, margin }) => {
+      Object.assign(canvas.style, { left: `${-margin * 100}%`, width: `${100 + margin * 200}%`, top: `${(-margin * 100 * PRINT.w) / PRINT.h}%`, height: `${100 + (margin * 200 * PRINT.w) / PRINT.h}%` })
+      return canvas
+    }).reverse())
+    layout()
   }
   // It takes a moment, so it is done while nothing else is going on, and only for a new card.
   const calmly = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 900 }) : setTimeout(r, 350)))
@@ -138,125 +128,89 @@ export function finale() {
   })
 
   // ---------- one frame ----------
-  let last = {}
-  let told = false
+  let clock = calm || trick.solved ? END : 0
+  let time = 0
+  let told = trick.solved
   let seen = false
-  let still = { t: -1, at: 0 }     // since when the page has been standing still
   let since = 0
-  trick.on(() => { if (!trick.solved) told = false })
-  const set = (node, key, v) => { const id = `${node.className}${key}`; if (last[id] !== v) { last[id] = v; node.style[key] = v } }
-  const flag = (name, v) => { if (last[name] !== v) { last[name] = v; root.toggleAttribute(`data-${name}`, v) } }
+  trick.on(() => { if (!trick.solved && !calm) { clock = 0; told = false } })
+  const flags = {}
+  const flag = (name, v) => { if (flags[name] !== v) { flags[name] = v; root.toggleAttribute(`data-${name}`, v) } }
+  /** How far the curtain is up, in screens: 1 is all the way. Without one, how far the chapter has come. */
+  const curtain = () => (calm ? 1 : 0) - root.getBoundingClientRect().top / stage.clientHeight
 
   function frame() {
     const g = geo
-    if (!g.w) return
-    // Read where the chapter is, not where it was: the page can still grow while it loads.
-    const t = calm ? T : (T * -root.getBoundingClientRect().top) / g.travel
-    const now = performance.now() / 1000
+    if (!g) return
+    const f = smooth(span(clock, TURN, SHARP))                         // the lens finds the card
+    const n = smooth(span(clock, TURN - 0.2, SHARP + 0.3))             // and the picture comes a little closer
+    const m = smooth(span(clock, NAME - 0.45, NAME + 0.65))            // then it makes room for the words
+    const at = (key) => lerp(lerp(g.start[key], g.close[key], n), g.words[key], m)
+    el.cam.style.transform = `translate(${at('x').toFixed(2)}px, ${at('y').toFixed(2)}px) scale(${(at('k') / g.k).toFixed(5)})`
 
-    // Whoever stops before the photograph is sharp may be waiting for it. It is waiting for them.
-    if (Math.abs(t - still.t) > 0.004) still = { t, at: now }
-    flag('wait', !calm && t > -0.04 && t < 2.3 && now - still.at > 4.5)
-    flag('think', t > -0.34 && t < 0.42)
-    const eyes = smooth(span(t, 0.44, 0.7))
-    const iris = span(t, 1.14, 1.36)
-    const eyesOn = eyes > 0 && iris < 1
-    set(el.eyes, 'visibility', eyesOn ? 'visible' : 'hidden')
-    flag('eyes', eyesOn)
-    if (eyesOn) {
-      set(el.eyes, 'opacity', eyes.toFixed(3))
-      const r = lerp(Math.hypot(g.w, g.h), 7, Math.pow(iris, 0.42))
-      set(el.eyes, 'clipPath', iris > 0 ? `circle(${r.toFixed(1)}px at ${g.eye.px.toFixed(1)}px ${g.eye.py.toFixed(1)}px)` : 'none')
-    }
-    want = t > 0.78 ? FRAMES - 1 : 0
-    flag('hush', t > 0.84 && t < 1.14)
-
-    // The light leaves his eye as a single point and lands on the photograph.
-    const hop = span(t, 1.36, 1.5)
-    const open = span(t, 1.5, 1.74)
-    const dotOn = iris >= 0.97 && open < 0.06
-    set(el.dot, 'visibility', dotOn ? 'visible' : 'hidden')
-    if (dotOn) {
-      const k = smooth(hop)
-      const x = lerp(g.eye.px, g.at[0], k), y = lerp(g.eye.py, g.at[1], k) - Math.sin(k * Math.PI) * g.h * 0.09
-      el.dot.style.transform = `translate(${x}px, ${y}px)`
-    }
-
-    const on = open > 0
-    set(el.view, 'visibility', on ? 'visible' : 'hidden')
-    if (!on) { flag('end', false); return }
-
-    const f = smooth(span(t, 1.8, 2.26))       // the focus ring
-    const b = smooth(span(t, 2.46, 2.84))       // the camera pulls back to the whole print
-    // Zoom around a fixed point, so pulling back feels like one move.
-    const k1 = lerp(g.close * 0.94, g.close, f)
-    const c1 = [lerp(g.c0[0], g.c1[0], f), lerp(g.c0[1], g.c1[1], f)]
-    const k = k1 * Math.pow(g.wide / k1, b)
-    const m = b > 0 ? (k - k1) / (g.wide - k1) : 0
-    const cx = lerp(c1[0], g.c2[0], m), cy = lerp(c1[1], g.c2[1], m)
-    const turn = -3.4 * b
-    const mx = cx + (k * PW) / 2, my = cy + (k * PH) / 2
-    el.cam.style.transform = `translate(${mx.toFixed(2)}px, ${my.toFixed(2)}px) rotate(${turn.toFixed(3)}deg) scale(${(k / g.close).toFixed(5)}) translate(-50%, -50%)`
-
-    const r = b > 0 ? lerp(g.spot, g.reach * 1.5, b) : lerp(7, g.spot, smooth(open))
-    const clip = b >= 1 ? 'none' : `circle(${r.toFixed(1)}px at ${g.at[0]}px ${g.at[1]}px)`
-    set(el.view, 'clipPath', clip)
-
-    // The card: hanging close to the lens, then further back, where it can be read.
-    // It hovers until the picture is a picture again.
-    const bob = calm ? 0 : Math.sin(now * 1.5) * (1 - b)
+    // First it hangs closer to the lens and moves a little in the air. Then it is further back, still, and can be read.
+    const bob = Math.sin(time * 1.5) * (1 - f)
     const hang = FLOAT.map(([x, y], i) => [x + bob * (i % 2 ? 5 : -4), y + bob * 13])
-    const rest = REST.map(([x, y], i) => [x + bob * (i % 2 ? 1.5 : -1.5), y + bob * 4])
-    const q = mixQuad(hang, rest, f).map(([x, y]) => [x * g.close, y * g.close])
-    el.card.style.transform = `${quadMatrix(g.cardW, g.cardH, q)} translate(${-g.pad}px, ${-g.pad}px)`
-    const blur = g.cardW * 0.05 * Math.pow(1 - f, 1.15)
-    set(el.card, 'filter', blur > 0.25 ? `blur(${blur.toFixed(1)}px)` : 'none')
-    flag('end', b > 0.82)
+    el.card.style.transform = quadMatrix(g.cardW, g.cardH, mixQuad(hang, REST, f).map(([x, y]) => [x * g.k, y * g.k]))
+    const s = f * (looks.length - 1)
+    looks.forEach(({ canvas }, i) => {
+      const o = i === Math.floor(s) ? 1 - smooth(span(s - i, 0.35, 1)) : i === Math.floor(s) + 1 ? smooth(span(s - i + 1, 0, 0.65)) : 0
+      canvas.style.visibility = o > 0 ? 'visible' : 'hidden'
+      canvas.style.opacity = o.toFixed(3)
+    })
+
+    flag('look', clock < TURN)
+    flag('name', clock >= NAME)
+    flag('rest', clock >= REST_OF_IT)
     // Found, once they have had a moment to see it. Flying past on the way to the form does not count.
-    if (f > 0.98 && t < T + 0.4 && seen && trick.card && !trick.solved) {
+    const c = curtain()
+    if (clock >= SHARP && seen && (calm || (c > 0.7 && c < 2.6)) && trick.card && !trick.solved) {
+      const now = performance.now()
       since ||= now
-      if (now - since > 0.4) trick.set({ solved: true })
+      if (now - since > 400) trick.set({ solved: true })
       else if (calm) setTimeout(frame, 450)
     } else since = 0
-    if (b > 0.82 && !told) { told = true; say(trick.card ? `The card above his palm is in focus now. It is ${trick.card.spoken}. Your card.` : 'The card above his palm is in focus now. It reads: You won’t pick a card.') }
-  }
-
-  function step() {
-    // Lids move in real time, whatever the scroll is doing. Now and then he blinks.
-    const now = performance.now()
-    if (want === FRAMES - 1 && shut >= want && !blinkAt) blinkAt = now + 2600 + Math.random() * 2200
-    if (blinkAt && now > blinkAt) { shut = 2; blinkAt = 0; drawEyes() }
-    if (Math.abs(want - shut) > 0.01) {
-      const before = Math.round(shut)
-      shut = clamp(shut + Math.sign(want - shut) * 0.42, 0, FRAMES - 1)
-      if (Math.abs(want - shut) < 0.42) shut = want
-      if (Math.round(shut) !== before) drawEyes()
-    }
-    frame()
+    if (clock >= NAME && !told && seen) { told = true; say(trick.card ? `The card over his palm is in focus now. It is ${trick.card.spoken}${trick.signed ? ', with your signature on it' : ''}.` : 'The card over his palm is in focus now. It reads: You won’t pick a card.') }
   }
 
   // With reduced motion the last picture is simply there, so it counts once it is looked at.
-  onScreen(root, (on) => { seen = on; if (calm && on) frame() }, calm ? '-35% 0px' : '40% 0px')
-  if (!calm) gsap.ticker.add(() => { if (seen) step() })
+  onScreen(root, (on) => {
+    seen = on
+    if (calm && on) frame()
+    // Whoever hurried past has not seen it. It is still out of focus when they come back.
+    if (!on && !calm && clock < END && !trick.solved) { clock = 0; frame() }
+  }, calm ? '-35% 0px' : '0px')
+  if (!calm) gsap.ticker.add((_, ms) => {
+    if (!seen || !geo) return
+    if (clock >= END && (trick.solved || !trick.card) && told) return      // the picture stands still, and so does this
+    const c = curtain(), dt = Math.min(ms, 50) / 1000
+    if (c < 0.4) return
+    time += dt
+    if (c > 0.72 && c < 2.6) clock += dt
+    // Whoever scrolls on does not have to wait for it.
+    if (c > 1.3 && (clock > 0.1 && c < 2.3)) clock = Math.max(clock, TURN + span(c, 1.3, 1.9) * (END - TURN))
+    clock = Math.min(clock, END)
+    frame()
+  })
 
-  // ---------- keep the photo ----------
+  // ---------- save the photo ----------
   $('[data-keep]', root).addEventListener('click', async (e) => {
     const button = e.currentTarget
     const im = new Image(), hand = new Image()
-    im.src = '/img/finale-m.webp'
+    im.src = '/img/finale.webp'
     hand.src = '/img/finale-hand.webp'
     try { await Promise.all([im.decode(), hand.decode(), painted]) } catch { button.textContent = 'The photo could not load'; return }
-    const w = 1100, h = 1650, edge = 44
+    const w = PW, h = PH, edge = 80
     const c = document.createElement('canvas')
-    c.width = w + edge * 2; c.height = h + edge + 104
+    c.width = w + edge * 2; c.height = h + edge + 188
     const x = c.getContext('2d')
     x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height)
-    drawPhoto(x, im, hand, el.face, edge, edge, w)
-    x.fillStyle = '#000'; x.font = "700 34px 'Science Gothic'"; x.textBaseline = 'middle'
-    x.fillText('caesarmagic.com', edge, h + edge + 54)
-    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92))
+    drawPhoto(x, im, hand, print, edge, edge, w)
+    x.fillStyle = '#000'; x.font = "700 62px 'Science Gothic'"; x.textBaseline = 'middle'
+    x.fillText('caesarmagic.com', edge, h + edge + 98)
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9))
     const file = new File([blob], 'caesar-and-you.jpg', { type: 'image/jpeg' })
-    if (touch && navigator.canShare?.({ files: [file] })) {
+    if (handheld && navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }) } catch { /* closed without choosing */ }
       return
     }
@@ -266,11 +220,11 @@ export function finale() {
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 4000)
     button.textContent = 'Saved'
-    setTimeout(() => { button.textContent = 'Keep the photo' }, 2600)
+    setTimeout(() => { button.textContent = 'Save the photo' }, 2600)
   })
 
-  addEventListener('resize', () => { if (!(touch && innerWidth === geo.w)) layout() })
-  /** The card face, once it is drawn with everything known about it. */
-  const card = async () => { await painted; return el.face }
-  return { layout, card }
+  addEventListener('resize', () => { if (!(handheld && innerWidth === geo?.w)) layout() })
+  /** The card as the camera saw it, once it is drawn with everything known about it. */
+  const card = async () => { await painted; return print }
+  return { layout, card, curtain }
 }

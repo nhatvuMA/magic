@@ -1,6 +1,6 @@
 // Turning a phone or resizing a window changes every height on the page.
 // Whoever was choosing a card is still choosing a card afterwards.
-import { $, $$, goTo, gsap, lenis, touch } from '../app.js'
+import { $, $$, goTo, gsap, handheld, lenis } from '../app.js'
 
 export function keepPlace() {
   const chapters = $$('main > section, footer')
@@ -36,7 +36,7 @@ export function keepPlace() {
   addEventListener('scroll', () => { moved = true }, { passive: true })
   addEventListener('resize', () => {
     // A phone changes its height all the time, for the address bar and the keyboard. That is not this.
-    if (innerWidth === width && (touch || innerHeight === height)) return
+    if (innerWidth === width && (handheld || innerHeight === height)) return
     width = innerWidth; height = innerHeight
     until = performance.now() + 500
     frames = 24

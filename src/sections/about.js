@@ -1,7 +1,7 @@
 // Four photographs in a ribbon spread. Point at one, or tap it, and the others make room.
 // On the way out the card from the year of Connections turns over and grows until its red back
 // is the room the next chapter happens in.
-import { $, $$, calm, gsap, lerp, onScreen, smooth, span } from '../app.js'
+import { $, $$, calm, gsap, handheld, lerp, onScreen, smooth, span } from '../app.js'
 
 export function about() {
   const root = $('.about')
@@ -26,6 +26,9 @@ export function about() {
   io.observe(ribbon)
 
   // ---------- into the red ----------
+  // On a phone or a tablet a finger moves the page before any script hears about it, so a card that
+  // has to follow a place on the page would lag behind and tremble. There the next chapter just comes.
+  if (handheld) return
   const room = $('.room', root)
   const leaf = $('[data-room]', ribbon)
   const next = $('.conn')

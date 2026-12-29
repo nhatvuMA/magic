@@ -3,7 +3,7 @@
   @page { margin: 13mm 15mm; }
   :root { --t-body: 10pt; --t-lead: 12pt; --t-head: 22pt; --t-small: 9pt; --gutter: 0px; }
   html, body, main > section, .stage, .foot { background: none !important; color: #000 !important; }
-  main > section::before, main > section::after, .stage::before, .stage::after, .foot::before, .mark, .opening, .skip-link, .nav, #menu, .stage > :not(.name, .hero-copy), .name-line, .hero-do, .what .tall, .touch, .ask, .turn-back, .way .btn, .faces, .ribbon, .room, .conn, .gag, .fin, .book, .foot-bye, .foot-card { display: none !important; }
+  main > section::before, main > section::after, .stage::before, .stage::after, .foot::before, .mark, .opening, .skip-link, .nav, #menu, .stage > :not(.name, .hero-copy), .name-line, .hero-do, .what .tall, .touch, .ask, .turn-back, .way .btn, .faces, .ribbon, .room, .conn, .fin, .book, .foot-bye, .foot-card { display: none !important; }
   .act, .stage, .name, .hero-copy, .shows, .bill, .about, .foot, .turn, .turn img { position: static !important; height: auto !important; min-height: 0 !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; transform: none !important; clip-path: none !important; opacity: 1 !important; visibility: visible !important; overflow: visible !important; }
   main > section[data-nav], .foot[data-nav] { margin-top: 9mm !important; }
   .name { font-size: 32pt !important; line-height: 1 !important; font-stretch: 72% !important; }

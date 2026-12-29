@@ -4,8 +4,8 @@
 // A card dropped into a photograph looks pasted unless the photograph agrees with it. So the
 // paper takes its light from the cards that were really there (pink from the left, violet from
 // the right), it is bent a little and has the picture's own grain. And it obeys the lens: in this
-// picture sharpness is a matter of distance, and so is size. The card hangs between his face,
-// which is sharp, and his thumb, which is not. It is soft, and just as large as that allows.
+// picture sharpness is a matter of distance. The card hangs between his face, which is sharp, and
+// his thumb, which is not, so it is a touch softer than his face.
 import { RATIO } from './cards.js'
 
 export const PHOTO = { w: 2000, h: 3000 }
@@ -13,7 +13,7 @@ export const PHOTO = { w: 2000, h: 3000 }
 export const FLOAT = [[1256, 1587], [1498, 1950], [1096, 2562], [1014, 2166]]   // out of focus, nearer to us
 export const REST = [[1101, 1732], [1436, 1835], [1358, 2346], [1004, 2269]]     // further back, just behind his thumb
 /** How far out of focus a card hangs there, in photograph pixels: once it can be read, and before. */
-export const SOFT = { found: 9.5, air: 30 }
+export const SOFT = { found: 4.5, air: 30 }
 /** Where the cut-out of his hand belongs. */
 export const HAND = { x: 880, y: 2120, w: 640, h: 540 }
 
@@ -86,13 +86,35 @@ function mesh(x, img, sx, sy, sw, sh, place, nx, ny) {
   x.setTransform(1, 0, 0, 1, 0, 0)
 }
 
-/** Where a point of the unit square lands when its corners are pinned to a quad. */
-function pin([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
+/** The way back: which point of the unit square a point of the picture shows. */
+function unpin([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
   const dx1 = x1 - x2, dy1 = y1 - y2, dx2 = x3 - x2, dy2 = y3 - y2
   const sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3, det = dx1 * dy2 - dx2 * dy1
   const g = (sx * dy2 - dx2 * sy) / det, k = (dx1 * sy - sx * dy1) / det
   const a = x1 - x0 + g * x1, b = x3 - x0 + k * x3, d = y1 - y0 + g * y1, e = y3 - y0 + k * y3
-  return (u, v) => { const w = g * u + k * v + 1; return [(a * u + b * v + x0) / w, (d * u + e * v + y0) / w] }
+  const A = e - y0 * k, B = x0 * k - b, C = b * y0 - x0 * e
+  const D = y0 * g - d, E = a - x0 * g, F = x0 * d - a * y0
+  const G = d * k - e * g, H = b * g - a * k, I = a * e - b * d
+  return (x, y) => { const w = G * x + H * y + I; return [(A * x + B * y + C) / w, (D * x + E * y + F) / w] }
+}
+
+/** Lays a card into four points of a picture, point by point. Cut into tiles, its soft edge would show the cuts. */
+function lay(x, card, quad) {
+  const { width: W, height: H } = x.canvas, sw = card.width, sh = card.height
+  const from = card.getContext('2d').getImageData(0, 0, sw, sh).data, out = x.createImageData(W, H), p = out.data
+  const back = unpin(quad), zoom = sw / (PRINT.w + PRINT.pad * 2)
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const [u, v] = back(i + 0.5, j + 0.5)
+    const fx = (u * PRINT.w + PRINT.pad) * zoom - 0.5, fy = (v * PRINT.h + PRINT.pad) * zoom - 0.5
+    if (!(fx >= 0 && fy >= 0 && fx < sw - 1 && fy < sh - 1)) continue
+    const x0 = fx | 0, y0 = fy | 0, dx = fx - x0, dy = fy - y0, s = (y0 * sw + x0) * 4, t = s + sw * 4
+    const a = from[s + 3] * (1 - dx) * (1 - dy), b = from[s + 7] * dx * (1 - dy), c = from[t + 3] * (1 - dx) * dy, d = from[t + 7] * dx * dy
+    const all = a + b + c + d, o = (j * W + i) * 4
+    if (all < 0.5) continue
+    for (let m = 0; m < 3; m++) p[o + m] = (from[s + m] * a + from[s + 4 + m] * b + from[t + m] * c + from[t + 4 + m] * d) / all
+    p[o + 3] = all
+  }
+  x.putImageData(out, 0, 0)
 }
 
 /** Their blue marker without the white line that keeps it readable while they sign. */
@@ -214,13 +236,28 @@ export function printCard(flat, ink, out = sheet(1, 1)) {
   return out
 }
 
+/**
+ * The same card further out of focus: r in photograph pixels. The softer it is, the fewer pixels
+ * it needs. margin is the room around it, in card widths, that the blur spreads into.
+ */
+export function soften(card, r) {
+  const { w, h, pad } = PRINT, px = w / 351, R = Math.sqrt(r * r - SOFT.found ** 2) * px
+  const k = Math.min(1, 9 / R), room = Math.ceil(R * 1.2) + pad
+  const c = sheet((w + room * 2) * k, (h + room * 2) * k), x = c.getContext('2d')
+  x.imageSmoothingQuality = 'high'
+  let src = card
+  while (src.width * 0.5 > card.width * k) { const n = sheet(src.width / 2, src.height / 2), q = n.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, n.width, n.height); src = n }
+  x.drawImage(src, (room - pad) * k, (room - pad) * k, (w + pad * 2) * k, (h + pad * 2) * k)
+  return { canvas: defocus(c, R * k), margin: room / w }
+}
+
 // ---------- picture ----------
 /**
  * The whole picture, w pixels wide. card comes from printCard, hand is the cut-out.
  * found: afterwards, when it can be read. Until then it hangs close to the lens, out of focus.
  */
 export function drawPhoto(x, photo, hand, card, left, top, w, found = true) {
-  const s = w / PHOTO.w, h = PHOTO.h * s, { pad } = PRINT
+  const s = w / PHOTO.w, h = PHOTO.h * s
   x.drawImage(photo, left, top, w, h)
   // Only the part of the picture the card is in.
   const quad = found ? REST : FLOAT, r = found ? 0 : Math.sqrt(SOFT.air ** 2 - SOFT.found ** 2) * s, room = r + 40 * s + 2
@@ -231,9 +268,7 @@ export function drawPhoto(x, photo, hand, card, left, top, w, found = true) {
   // Shrinking a lot in one step would leave the card jagged.
   let src = card
   while (src.width > 1000 * s * 1.2 && src.width > 60) { const n = sheet(src.width / 2, src.height / 2), q = n.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, n.width, n.height); src = n }
-  const at = pin(quad.map(([u, v]) => [u * s - bx, v * s - by]))
-  const pw = pad / PRINT.w, ph = pad / PRINT.h
-  mesh(y, src, 0, 0, src.width, src.height, (u, v) => at(u * (1 + 2 * pw) - pw, v * (1 + 2 * ph) - ph), 8, 8)
+  lay(y, src, quad.map(([u, v]) => [u * s - bx, v * s - by]))
   defocus(layer, r)
   x.drawImage(layer, left + bx, top + by)
   x.drawImage(hand, left + HAND.x * s, top + HAND.y * s, HAND.w * s, HAND.h * s)

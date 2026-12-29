@@ -58,9 +58,6 @@ export const PIPS = {
   9: { p: [[L, T], [R, T], [L, a], [R, a], [C, 0.5], [L, b], [R, b], [L, B], [R, B]], e: [[0, 3], [1, 2], [2, 4], [3, 4], [4, 5], [4, 6], [5, 8], [6, 7]] },
   10: { p: [[L, T], [R, T], [C, 0.28], [L, a], [R, a], [L, b], [R, b], [C, 0.72], [L, B], [R, B]], e: [[0, 2], [1, 2], [2, 3], [2, 4], [3, 6], [4, 5], [5, 7], [6, 7], [7, 8], [7, 9]] },
 }
-// Court cards borrow a frame of nodes so they can appear in the thread web too.
-const COURT_NET = { p: [[C, T], [L, 0.32], [R, 0.32], [C, 0.5], [L, 0.68], [R, 0.68], [C, B]], e: [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 5], [4, 6], [5, 6]] }
-export const pipsFor = (rank) => PIPS[rank] || COURT_NET
 
 export function drawSuit(ctx, suit, x, y, s, flip = false) {
   ctx.save()

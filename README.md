@@ -30,6 +30,7 @@ Vercel recognizes the project (Vite) and needs no settings. `vercel.json` does t
 | | |
 |---|---|
 | `index.html` | All fixed text, the photos and the structured data for Google |
+| `src/app.js` | Scrolling. Phones and tablets scroll by themselves here, so no script may ever hold up a touch |
 | `src/sections/` | One file per chapter. Lines that depend on the trick are here |
 | `src/stage/deck.js` | The 3D deck. `flat.js` replaces it where WebGL is missing |
 | `src/lib/cards.js` | Draws every card, front and back |

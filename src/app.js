@@ -1,10 +1,6 @@
 // Shared page state: scrolling, motion preference, and small helpers.
 import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-
-gsap.registerPlugin(ScrollTrigger)
-ScrollTrigger.config({ ignoreMobileResize: true })
 
 export const $ = (s, el = document) => el.querySelector(s)
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)]
@@ -16,14 +12,25 @@ export const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 export const touch = matchMedia('(hover: none)').matches
+// Held in the hand: a phone or a tablet, also one with a keyboard and a trackpad. It gets lighter
+// pictures, because it draws them with a fraction of the power. (An iPad says it is a Mac, but no
+// Mac can be touched.)
+export const handheld = touch || (navigator.maxTouchPoints > 1 && /^(Mac|iP)/.test(navigator.platform))
 export const phone = () => innerWidth / innerHeight < 0.8
+
+// A mouse wheel moves in steps, and Lenis makes one movement of them. A finger is left to the browser:
+// it follows best when no script asks to hear about every touch first. That question alone holds up
+// each swipe until the page has finished whatever it was drawing. The same goes for a tablet's trackpad.
+const wheelOnly = (what) => (type, fn, options) => { if (type === 'wheel' && !handheld) window[what](type, fn, options) }
+const eventsTarget = { addEventListener: wheelOnly('addEventListener'), removeEventListener: wheelOnly('removeEventListener') }
 
 export let lenis = null
 if (!calm) {
-  lenis = new Lenis({ lerp: 0.12, anchors: false, prevent: (el) => !!el.closest?.('[data-lenis-prevent]') })
-  lenis.on('scroll', ScrollTrigger.update)
+  lenis = new Lenis({ lerp: 0.12, anchors: false, eventsTarget, prevent: (el) => !!el.closest?.('[data-lenis-prevent]') })
   gsap.ticker.add((t) => lenis.raf(t * 1000))
   gsap.ticker.lagSmoothing(0)
+  // Whoever puts a finger on the page while it glides somewhere has it back at once.
+  addEventListener('touchstart', () => { if (lenis.isScrolling === 'smooth' && !lenis.isLocked) lenis.reset() }, { passive: true })
 }
 
 // What drifts by itself (the cards in the air, the light over the crowd, the threads) keeps time
@@ -78,4 +85,4 @@ export function say(text) {
   requestAnimationFrame(() => { live.textContent = text })
 }
 
-export { gsap, ScrollTrigger }
+export { gsap }

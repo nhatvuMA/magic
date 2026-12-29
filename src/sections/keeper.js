@@ -1,6 +1,6 @@
 // The photograph never leaves the visitor's sight. It is shown large before the pick, then
-// waits beside the booking button until the finale needs it. The card in it is out of focus, so
-// nobody notices when it becomes theirs.
+// waits beside the booking button until it stands on the stage itself, at the end. The card in it
+// is out of focus, so nobody notices when it becomes theirs.
 import { $, calm, gsap } from '../app.js'
 import { trick } from '../lib/trick.js'
 import { drawPhoto } from '../lib/photo.js'
@@ -18,7 +18,6 @@ export function keeper(last) {
   let state = 'off'
   let timer
 
-  const words = () => (trick.solved ? 'Told you.' : trick.card ? 'Not yet.' : 'Taken before you got here.')
   function label() {
     button.setAttribute('aria-label', trick.solved ? 'The photograph of Caesar, with your card in it' : 'A photograph of Caesar. The card over his open palm is out of focus.')
   }
@@ -34,9 +33,8 @@ export function keeper(last) {
 
   function read() {
     const y = scrollY - act.offsetTop
-    const t = (scrollY - fin.offsetTop) / innerHeight
-    const past = scrollY > fin.offsetTop + fin.offsetHeight - innerHeight * 0.62
-    const next = y < AT.film * stage.clientHeight ? 'off' : t > 0.4 && !past ? 'away' : 'on'
+    const past = scrollY > fin.offsetTop + fin.offsetHeight - innerHeight * 0.1
+    const next = y < AT.film * stage.clientHeight ? 'off' : last.curtain() > 0.94 && !past ? 'away' : 'on'
     if (next === state) return
     state = next
     gsap.killTweensOf(button)
@@ -50,7 +48,7 @@ export function keeper(last) {
   const hush = () => { clearTimeout(timer); tip.classList.remove('is-on') }
   button.addEventListener('click', () => {
     clearTimeout(timer)
-    tip.textContent = words()
+    tip.textContent = 'Taken before you got here.'
     tip.classList.add('is-on')
     timer = setTimeout(hush, 2400)
     gsap.fromTo(button, { rotation: 0 }, { rotation: 7, duration: 0.09, repeat: 3, yoyo: true, clearProps: 'transform' })

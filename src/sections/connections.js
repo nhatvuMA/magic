@@ -1,6 +1,6 @@
 // Connections. Loose threads across the whole wall draw together until they are two hands
 // meeting at the fingertips. The visitor's pointer is one more knot in the web.
-import { $, calm, drift, gsap, lerp, onScreen, phone, smooth, span, touch } from '../app.js'
+import { $, calm, drift, gsap, handheld, lerp, onScreen, phone, smooth, span, touch } from '../app.js'
 import { Line } from '../lib/fit.js'
 import { send, posts, EMAIL, copyText } from '../lib/send.js'
 
@@ -50,7 +50,7 @@ export function connections() {
   let W = 0, H = 0, dpr = 1, box, hand = [], web = [], text
   function layout() {
     W = root.clientWidth; H = root.clientHeight
-    dpr = Math.min(devicePixelRatio || 1, 2)
+    dpr = Math.min(devicePixelRatio || 1, 2, handheld ? Math.max(1, Math.sqrt(1.7e6 / (W * H))) : 2)
     canvas.width = W * dpr; canvas.height = H * dpr
     // On a very wide screen the words keep to a column in the middle. The threads do not.
     const column = $('.conn-in', root), from = column.offsetLeft
@@ -113,27 +113,33 @@ export function connections() {
     ctx.lineCap = ctx.lineJoin = 'round'
     ctx.strokeStyle = ctx.fillStyle = '#000'
     ctx.lineWidth = 1.6
-    // Threads let go where they would cross the drawing or the words.
+    // Threads let go where they would cross the drawing or the words. All that are equally faint are
+    // drawn in one stroke: loose ones, those with one end in the drawing or with both, and by the words.
+    const faint = [lerp(0.75, 0.24, p), lerp(0.75, 0.1, p), lerp(0.75, 0, span(p, 0.2, 0.6)), lerp(0.6, 0.06, p)]
+    const bundle = [[], [], [], []]
     for (const [a, b] of web) {
-      const tied = (a.to ? 1 : 0) + (b.to ? 1 : 0)
       const words = over((a.x + b.x) / 2, (a.y + b.y) / 2) || over(a.x, a.y) || over(b.x, b.y)
-      ctx.globalAlpha = words ? lerp(0.6, 0.06, p) : tied === 2 ? lerp(0.75, 0, span(p, 0.2, 0.6)) : tied === 1 ? lerp(0.75, 0.1, p) : lerp(0.75, 0.24, p)
-      if (ctx.globalAlpha < 0.01) continue
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke()
+      bundle[words ? 3 : (a.to ? 1 : 0) + (b.to ? 1 : 0)].push(a, b)
     }
+    bundle.forEach((ends, i) => {
+      if (faint[i] < 0.01) return
+      ctx.globalAlpha = faint[i]
+      ctx.beginPath()
+      for (let j = 0; j < ends.length; j += 2) { ctx.moveTo(ends[j].x, ends[j].y); ctx.lineTo(ends[j + 1].x, ends[j + 1].y) }
+      ctx.stroke()
+    })
+    const dots = (list, r) => { ctx.beginPath(); for (const n of list) { ctx.moveTo(n.x + r, n.y); ctx.arc(n.x, n.y, r, 0, 7) } ctx.fill() }
     ctx.globalAlpha = lerp(1, 0.38, p)
-    for (const n of nodes) { if (n.to || (p > 0.3 && over(n.x, n.y))) continue; ctx.beginPath(); ctx.arc(n.x, n.y, 3.4, 0, 7); ctx.fill() }
+    dots(nodes.filter((n) => !n.to && !(p > 0.3 && over(n.x, n.y))), 3.4)
 
     ctx.strokeStyle = ctx.fillStyle = '#fff'
     ctx.lineWidth = Math.max(2, 2.6 * box.k)
     ctx.globalAlpha = span(p, 0.3, 0.8)
-    for (const path of LINES) {
-      ctx.beginPath()
-      path.forEach((i, j) => (j ? ctx.lineTo(hand[i].x, hand[i].y) : ctx.moveTo(hand[i].x, hand[i].y)))
-      ctx.stroke()
-    }
+    ctx.beginPath()
+    for (const path of LINES) path.forEach((i, j) => (j ? ctx.lineTo(hand[i].x, hand[i].y) : ctx.moveTo(hand[i].x, hand[i].y)))
+    ctx.stroke()
     ctx.globalAlpha = 1
-    hand.forEach((n) => { ctx.beginPath(); ctx.arc(n.x, n.y, lerp(3.4, 2.6 * box.k + 1, p), 0, 7); ctx.fill() })
+    dots(hand, lerp(3.4, 2.6 * box.k + 1, p))
     // Where they touch.
     const spark = calm ? 1 : smooth(span(p, 0.88, 1))
     if (spark > 0) {
@@ -157,10 +163,12 @@ export function connections() {
     }
   }
 
-  let seen = false
+  let seen = false, odd = false
   onScreen(root, (on) => { seen = on; if (on && box) draw() })
   if (!calm) gsap.ticker.add((_, ms) => {
     if (!seen || !box || (!drift.pace && !ring)) return
+    // They move so slowly that on a phone or a tablet every other frame is enough.
+    if (handheld && (odd = !odd)) { ring += ring && Math.min(ms, 50) / 1000; return }
     // The last ring still goes all the way out. Then everything hangs still.
     ring += Math.min(ms, 50) / 1000
     if (ring >= 2.6 || (!drift.awake && !ring)) ring = 0

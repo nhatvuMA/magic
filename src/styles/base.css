@@ -11,9 +11,7 @@
 :root {
   color-scheme: only light;   /* a phone that darkens pages by itself leaves these colours alone */
   --blue: #2b06b8;
-  --blue-deep: #1a0378;
   --amber: #ff9a2e;
-  --amber-pale: #ffd2a1;
   --red: #d3101e;
   --black: #000;
   --white: #fff;
@@ -108,7 +106,6 @@ p { text-wrap: pretty; }
 .btn[disabled] { opacity: 0.45; pointer-events: none; }
 .btn-white { --bg: var(--white); --ink: var(--black); }
 .btn-black { --bg: var(--black); --ink: var(--white); }
-.btn-line { --bg: transparent; --ink: currentColor; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
 
 .link {
   display: inline-block; padding: 0.6rem 0; color: inherit; background: none;
