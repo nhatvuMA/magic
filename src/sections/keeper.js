@@ -64,8 +64,9 @@ export function keeper(last) {
     const [[photo, hand], card] = await Promise.all([plate, last.card()])
     const c = document.createElement('canvas')
     c.width = 560; c.height = 840
-    drawPhoto(c.getContext('2d'), photo, hand, card, 0, 0, c.width, sharp)
-    return (await load(c.toDataURL('image/jpeg', 0.9))).src
+    await drawPhoto(c.getContext('2d'), photo, hand, card, 0, 0, c.width, sharp)
+    const file = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9))
+    return (await load(URL.createObjectURL(file))).src
   }
   let shown = ''
   let soft = null               // made while they watch the shuffle, so the switch itself takes no time

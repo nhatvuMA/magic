@@ -7,6 +7,7 @@
 // picture sharpness is a matter of distance. The card hangs between his face, which is sharp, and
 // his thumb, which is not, so it is a touch softer than his face.
 import { RATIO } from './cards.js'
+import { disc } from './disc.js'
 
 export const PHOTO = { w: 2000, h: 3000 }
 /** Corners in photograph pixels: top left, top right, bottom right, bottom left. */
@@ -23,6 +24,8 @@ export const PRINT = { w: 680, h: Math.round(680 / RATIO), pad: 40 }
 const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) })
 const mix = (a, b, t) => a + (b - a) * t
 const ease = (t) => { const v = Math.min(1, Math.max(0, t)); return v * v * (3 - 2 * v) }
+/** Making a picture takes many steps. Between them the page gets to draw its next frame. */
+const breathe = () => new Promise((r) => setTimeout(r))
 
 // ---------- light ----------
 // White paper as the camera saw it at the four corners.
@@ -117,11 +120,13 @@ function lay(x, card, quad) {
   x.putImageData(out, 0, 0)
 }
 
+const SHINE = '#6c78e6'
 /** Their blue marker without the white line that keeps it readable while they sign. */
 function marker(ink, w, h) {
-  const c = sheet(w, h), x = c.getContext('2d', { willReadFrequently: true })
-  x.drawImage(ink, 0, 0, w, h)
-  const d = x.getImageData(0, 0, w, h), p = d.data
+  const c = sheet(w / 2, h / 2), x = c.getContext('2d', { willReadFrequently: true })
+  x.imageSmoothingQuality = 'high'
+  x.drawImage(ink, 0, 0, c.width, c.height)
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data
   for (let i = 0; i < p.length; i += 4) if (p[i + 3]) {
     p[i + 3] = p[i + 3] * Math.max(0, Math.min(1, (235 - p[i]) / 170))
     p[i] = 16; p[i + 1] = 8; p[i + 2] = 112
@@ -129,55 +134,49 @@ function marker(ink, w, h) {
   x.putImageData(d, 0, 0)
   // A real marker is broader than the line on a screen, and it has to survive the lens.
   const o = sheet(w, h), y = o.getContext('2d'), r = w * 0.0062
-  for (let i = 0; i < 8; i++) y.drawImage(c, Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r)
+  for (let i = 0; i < 8; i++) y.drawImage(c, Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r, w, h)
   return o
 }
 
-/**
- * Out of focus the way a lens does it: every point of light becomes a small even disc, and light
- * adds up as light, not as numbers in a file. r is the radius in pixels of this canvas.
- */
-function defocus(c, r) {
+/** Signs a printed card. On paper the marker is dark, across the print it shines, or half a name would be lost on an ace. */
+function sign(x, ink, w, h) {
+  const m = marker(ink, w, h), over = sheet(w, h), o = over.getContext('2d')
+  // The card turned inside out: paper goes black and the print lights up.
+  o.fillStyle = '#fff'; o.fillRect(0, 0, w, h)
+  o.globalCompositeOperation = 'difference'; o.drawImage(x.canvas, 0, 0)
+  o.globalCompositeOperation = 'multiply'; o.fillStyle = SHINE; o.fillRect(0, 0, w, h)
+  o.globalCompositeOperation = 'destination-in'; o.drawImage(m, 0, 0)
+  x.globalCompositeOperation = 'multiply'; x.drawImage(m, 0, 0)
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = 0.42; x.drawImage(m, 0, 0); x.globalAlpha = 1
+  x.globalCompositeOperation = 'screen'; x.drawImage(over, 0, 0)
+  x.globalCompositeOperation = 'source-over'
+}
+
+// Out of focus is a lot of arithmetic, see disc.js. A worker does it, one picture after the other.
+// Where a browser has none, the page does it itself.
+let helper = null
+const queue = []
+function blurred(img, r) {
+  const { data: p, width: w, height: h } = img
+  if (helper === null) {
+    try {
+      helper = new Worker(new URL('./lens.worker.js', import.meta.url), { type: 'module' })
+      helper.onmessage = ({ data }) => queue.shift().done(data)
+      helper.onerror = () => { helper = false; for (const job of queue.splice(0)) job.done(job.here()) }
+    } catch { helper = false }
+  }
+  const here = () => disc(p, w, h, r)
+  if (!helper) return Promise.resolve(here())
+  return new Promise((done) => { queue.push({ done, here }); helper.postMessage({ p, w, h, r }) })
+}
+/** Puts a whole canvas out of focus. r is the radius in its pixels. */
+async function defocus(c, r) {
   if (r < 0.6) return c
-  const k = r > 5 ? 0.5 : 1, w = Math.round(c.width * k), h = Math.round(c.height * k), R = r * k
+  const k = r > 5 ? 0.5 : 1, w = Math.round(c.width * k), h = Math.round(c.height * k)
   const t = sheet(w, h), x = t.getContext('2d', { willReadFrequently: true })
   x.imageSmoothingQuality = 'high'
   x.drawImage(c, 0, 0, w, h)
-  const img = x.getImageData(0, 0, w, h), p = img.data, n = w * h
-  const lin = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2)
-  const rows = []
-  for (let dy = -Math.ceil(R); dy <= Math.ceil(R); dy++) { const q = R * R - dy * dy; if (q > 0) rows.push([dy, Math.sqrt(q)]) }
-  const sum = new Float32Array(n * 4), pre = new Float32Array((w + 1) * 4)
-  let area = 0
-  for (const [, q] of rows) area += 2 * q
-  for (let y = 0; y < h; y++) {
-    // running totals along this line, then the line is dealt out to every line it reaches
-    for (let i = 0; i < w; i++) {
-      const s = (y * w + i) * 4, a = p[s + 3] / 255, j = i * 4
-      pre[j + 4] = pre[j] + lin[p[s]] * a; pre[j + 5] = pre[j + 1] + lin[p[s + 1]] * a; pre[j + 6] = pre[j + 2] + lin[p[s + 2]] * a; pre[j + 7] = pre[j + 3] + a
-    }
-    if (pre[w * 4 + 3] < 1e-6) continue
-    for (const [dy, q] of rows) {
-      const to = y + dy
-      if (to < 0 || to >= h) continue
-      for (let i = 0; i < w; i++) {
-        const a = Math.max(0, i + 0.5 - q), b = Math.min(w, i + 0.5 + q), a0 = a | 0, b0 = Math.min(w - 1, b | 0), fa = a - a0, fb = b - b0, o = (to * w + i) * 4
-        for (let m = 0; m < 4; m++) {
-          const A = pre[a0 * 4 + m], B = pre[b0 * 4 + m]
-          sum[o + m] += B + (pre[(b0 + 1) * 4 + m] - B) * fb - A - (pre[(a0 + 1) * 4 + m] - A) * fa
-        }
-      }
-    }
-  }
-  // Light back to numbers, looked up by its square root: dark tones need the fine steps.
-  const back = Uint8ClampedArray.from({ length: 1025 }, (_, i) => Math.round((i / 1024) ** (2 / 2.2) * 255))
-  for (let i = 0; i < n; i++) {
-    const s = i * 4, a = sum[s + 3]
-    if (a <= 0) { p[s + 3] = 0; continue }
-    for (let m = 0; m < 3; m++) p[s + m] = back[Math.min(1024, Math.sqrt(Math.max(0, sum[s + m] / a)) * 1024 + 0.5) | 0]
-    p[s + 3] = Math.min(255, (a / area) * 255)
-  }
-  x.putImageData(img, 0, 0)
+  x.putImageData(new ImageData(await blurred(x.getImageData(0, 0, w, h), r * k), w, h), 0, 0)
   const y = c.getContext('2d')
   y.setTransform(1, 0, 0, 1, 0, 0); y.globalAlpha = 1; y.globalCompositeOperation = 'copy'
   y.imageSmoothingQuality = 'high'
@@ -188,20 +187,16 @@ function defocus(c, r) {
 
 /**
  * A flat drawing of a card becomes the card in the photograph.
- * flat: canvas with the printed face. ink: the signature or null. out: canvas to draw on.
+ * flat: canvas with the printed face. ink: the signature or null.
  */
-export function printCard(flat, ink, out = sheet(1, 1)) {
+export async function printCard(flat, ink) {
   const { w, h, pad } = PRINT
   const c = sheet(w, h), x = c.getContext('2d')
   x.imageSmoothingQuality = 'high'
   x.beginPath(); x.roundRect(0, 0, w, h, w * 0.054); x.clip()
   x.drawImage(flat, 0, 0, w, h)
-  if (ink) {
-    const m = marker(ink, w, h)
-    x.globalCompositeOperation = 'multiply'; x.drawImage(m, 0, 0)
-    // On black print a marker is just a different shine.
-    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 0.42; x.drawImage(m, 0, 0); x.globalAlpha = 1
-  }
+  if (ink) sign(x, ink, w, h)
+  await breathe()
   // No lens draws print as crisply as a computer does.
   const small = sheet(w * 0.66, h * 0.66), z = small.getContext('2d')
   z.imageSmoothingQuality = 'high'
@@ -216,15 +211,16 @@ export function printCard(flat, ink, out = sheet(1, 1)) {
   x.strokeStyle = rim; x.lineWidth = 3
   x.beginPath(); x.roundRect(0.4, 0.4, w - 0.8, h - 0.8, w * 0.054); x.stroke()
 
-  out.width = w + pad * 2; out.height = h + pad * 2
-  const y = out.getContext('2d')
+  await breathe()
+  const out = sheet(w + pad * 2, h + pad * 2), y = out.getContext('2d')
   y.imageSmoothingQuality = 'high'
   // Bent along a line that runs a little off the upright, the way a card sits between fingers.
   const bow = (u, v) => { const q = (u - 0.5) * 0.94 + (v - 0.5) * 0.34; return 0.3 - q * q * 4 }
   const place = (u, v) => { const z = bow(u, v); return [pad + u * w - z * w * 0.006, pad + v * h - z * w * 0.017] }
   mesh(y, c, 0, 0, w, h, place, 20, 14)
   const px = w / 351                                   // canvas pixels for one pixel of the photograph
-  defocus(out, SOFT.found * px)
+  await breathe()
+  await defocus(out, SOFT.found * px)
   // The film grain comes last: it belongs to the picture, not to the card.
   const film = sheet(out.width, out.height), q = film.getContext('2d'), s = px * 0.8
   q.scale(s, s); q.fillStyle = q.createPattern(noise(), 'repeat'); q.fillRect(0, 0, out.width / s, out.height / s)
@@ -240,7 +236,7 @@ export function printCard(flat, ink, out = sheet(1, 1)) {
  * The same card further out of focus: r in photograph pixels. The softer it is, the fewer pixels
  * it needs. margin is the room around it, in card widths, that the blur spreads into.
  */
-export function soften(card, r) {
+export async function soften(card, r) {
   const { w, h, pad } = PRINT, px = w / 351, R = Math.sqrt(r * r - SOFT.found ** 2) * px
   const k = Math.min(1, 9 / R), room = Math.ceil(R * 1.2) + pad
   const c = sheet((w + room * 2) * k, (h + room * 2) * k), x = c.getContext('2d')
@@ -248,7 +244,7 @@ export function soften(card, r) {
   let src = card
   while (src.width * 0.5 > card.width * k) { const n = sheet(src.width / 2, src.height / 2), q = n.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, n.width, n.height); src = n }
   x.drawImage(src, (room - pad) * k, (room - pad) * k, (w + pad * 2) * k, (h + pad * 2) * k)
-  return { canvas: defocus(c, R * k), margin: room / w }
+  return { canvas: await defocus(c, R * k), margin: room / w }
 }
 
 // ---------- picture ----------
@@ -256,7 +252,7 @@ export function soften(card, r) {
  * The whole picture, w pixels wide. card comes from printCard, hand is the cut-out.
  * found: afterwards, when it can be read. Until then it hangs close to the lens, out of focus.
  */
-export function drawPhoto(x, photo, hand, card, left, top, w, found = true) {
+export async function drawPhoto(x, photo, hand, card, left, top, w, found = true) {
   const s = w / PHOTO.w, h = PHOTO.h * s
   x.drawImage(photo, left, top, w, h)
   // Only the part of the picture the card is in.
@@ -269,7 +265,7 @@ export function drawPhoto(x, photo, hand, card, left, top, w, found = true) {
   let src = card
   while (src.width > 1000 * s * 1.2 && src.width > 60) { const n = sheet(src.width / 2, src.height / 2), q = n.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, n.width, n.height); src = n }
   lay(y, src, quad.map(([u, v]) => [u * s - bx, v * s - by]))
-  defocus(layer, r)
+  await defocus(layer, r)
   x.drawImage(layer, left + bx, top + by)
   x.drawImage(hand, left + HAND.x * s, top + HAND.y * s, HAND.w * s, HAND.h * s)
 }

@@ -77,7 +77,7 @@ export function finale() {
 
   // ---------- the card ----------
   const flat = Object.assign(document.createElement('canvas'), { width: 820, height: 1145 })
-  const print = document.createElement('canvas')
+  let print = null           // as the camera saw it
   let looks = []             // from out of focus to sharp
   async function paint() {
     const c = flat, x = c.getContext('2d')
@@ -107,8 +107,10 @@ export function finale() {
     // He names it. The two halves never break apart in the middle.
     el.name.textContent = trick.card ? `${trick.card.spoken.replace(/^t/, 'T').replace(/ of /, ' of\u00a0')}.` : ''
     root.toggleAttribute('data-picked', !!trick.card)
-    printCard(c, ink, print)
-    looks = [...STEPS.map((r) => soften(print, r)), { canvas: print, margin: PRINT.pad / PRINT.w }]
+    print = await printCard(c, ink)
+    const steps = []
+    for (const r of STEPS) steps.push(await soften(print, r))
+    looks = [...steps, { canvas: print, margin: PRINT.pad / PRINT.w }]
     // The sharper one always lies below the softer one and shows as that fades.
     el.card.replaceChildren(...looks.map(({ canvas, margin }) => {
       Object.assign(canvas.style, { left: `${-margin * 100}%`, width: `${100 + margin * 200}%`, top: `${(-margin * 100 * PRINT.w) / PRINT.h}%`, height: `${100 + (margin * 200 * PRINT.w) / PRINT.h}%` })
@@ -116,15 +118,18 @@ export function finale() {
     }).reverse())
     layout()
   }
-  // It takes a moment, so it is done while nothing else is going on, and only for a new card.
+  // Drawn as soon as there is a card, and otherwise not before the end comes near.
   const calmly = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 900 }) : setTimeout(r, 350)))
   let drawn = `${trick.face}${trick.ink}`
-  let painted = document.fonts.ready.then(paint)
+  let painted = null
+  const ready = () => (painted ||= document.fonts.ready.then(calmly).then(paint))
+  if (trick.card) ready()
+  near(root, ready, '400% 0px')
   trick.on(() => {
     const id = `${trick.face}${trick.ink}`
     if (id === drawn) return
     drawn = id
-    painted = painted.then(calmly).then(paint)
+    painted = (painted || document.fonts.ready).then(calmly).then(paint)
   })
 
   // ---------- one frame ----------
@@ -199,13 +204,13 @@ export function finale() {
     const im = new Image(), hand = new Image()
     im.src = '/img/finale.webp'
     hand.src = '/img/finale-hand.webp'
-    try { await Promise.all([im.decode(), hand.decode(), painted]) } catch { button.textContent = 'The photo could not load'; return }
+    try { await Promise.all([im.decode(), hand.decode(), ready()]) } catch { button.textContent = 'The photo could not load'; return }
     const w = PW, h = PH, edge = 80
     const c = document.createElement('canvas')
     c.width = w + edge * 2; c.height = h + edge + 188
     const x = c.getContext('2d')
     x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height)
-    drawPhoto(x, im, hand, print, edge, edge, w)
+    await drawPhoto(x, im, hand, print, edge, edge, w)
     x.fillStyle = '#000'; x.font = "700 62px 'Science Gothic'"; x.textBaseline = 'middle'
     x.fillText('caesarmagic.com', edge, h + edge + 98)
     const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9))
@@ -225,6 +230,6 @@ export function finale() {
 
   addEventListener('resize', () => { if (!(handheld && innerWidth === geo?.w)) layout() })
   /** The card as the camera saw it, once it is drawn with everything known about it. */
-  const card = async () => { await painted; return print }
+  const card = async () => { await ready(); return print }
   return { layout, card, curtain }
 }
