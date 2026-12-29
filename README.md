@@ -18,7 +18,7 @@ npm run dev
 
 ## On Vercel
 
-Vercel recognizes the project (Vite) and needs no settings. `vercel.json` does two things: it sends the addresses of the old site to the right place on the new one, and it keeps the site out of search results for as long as it lives on a `vercel.app` address.
+Vercel recognizes the project (Vite) and needs no settings. `vercel.json` does three things: it sends the addresses of the old site to the right place on the new one, it lets browsers keep the script and styles (their names change with every build), and it keeps the site out of search results for as long as it lives on a `vercel.app` address.
 
 ## Before it goes live
 
