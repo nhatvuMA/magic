@@ -66,15 +66,31 @@
 .way .btn { margin-top: 1.1rem; }
 .never { margin-top: clamp(3.5rem, 11vh, 7rem); font-size: clamp(2.25rem, 1rem + 5vw, 6rem); font-stretch: 58%; max-width: 20ch; }
 
-/* ---------- the bill: clients set like a printed theatre poster ---------- */
+/* ---------- his clients, his rating and what two of them wrote ---------- */
 .bill { position: relative; z-index: 2; background: var(--white); color: var(--black); --focus: var(--blue); --pt: clamp(5.5rem, 13vh, 8rem); padding-bottom: clamp(4rem, 12vh, 8rem); }
-.bill-lines { margin-top: 1.4rem; font-weight: 900; font-variation-settings: 'CTRS' 85; line-height: 1; }
-.bill-lines p { display: flex; white-space: pre; overflow: visible; contain: layout; }
-.bill-lines p span { display: block; }
-.said { margin-top: clamp(4rem, 13vh, 8rem); display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem clamp(2rem, 5vw, 5.5rem); }
-blockquote { font-size: clamp(1.6rem, 0.95rem + 1.75vw, 2.75rem); font-weight: 760; font-stretch: 60%; line-height: 1.08; letter-spacing: -0.008em; text-wrap: pretty; }
-.quote figcaption { margin-top: 1rem; }
-.stars { grid-column: 1 / -1; }
+/* One line across the whole page, like the headliner on a theatre bill. */
+.bill h2 { font-size: calc((min(100vw, 100rem) - 2 * var(--gutter)) / 14.42); white-space: nowrap; }
+.bill-top { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem clamp(2rem, 6vw, 6.5rem); align-items: baseline; margin-top: clamp(1.1rem, 3vh, 1.9rem); }
+.bill-top p { font-size: clamp(1.25rem, 0.9rem + 0.95vw, 1.75rem); line-height: 1.3; }
+.bill-top .rated { font-weight: 760; }
+.rated svg { display: inline-block; width: 6.6em; height: 1.2em; margin-right: 0.5em; vertical-align: -0.17em; fill: var(--amber); }
+/* A logo takes its size from the height of its row, so the wall keeps its balance on every screen. */
+.wall { --row: min(clamp(5rem, 13.4vh, 8.75rem), 11.6vw); display: grid; grid-template-columns: repeat(4, 1fr); margin-top: clamp(1.5rem, 5vh, 3.25rem); }
+.wall li { display: grid; place-items: center; height: var(--row); }
+.wall img { width: calc(var(--row) * var(--w)); height: auto; }
+/* Until the visitor arrives they are cards, face down. The face is as white as the page. */
+.lies { grid-area: 1 / 1; position: relative; display: grid; place-items: center; perspective: 50rem; }
+.lies > * { grid-area: 1 / 1; }
+.lies-up { display: grid; place-items: center; }
+.lies-up::before, .lies-back { content: ''; height: calc(var(--row) * 0.88); aspect-ratio: 88 / 63; border-radius: calc(var(--row) * 0.046); }
+.lies-up > *, .lies-up::before { grid-area: 1 / 1; }
+.lies-up::before { background: var(--white); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.16), 0 0.5rem 1.4rem rgb(0 0 0 / 0.22); opacity: var(--edge, 1); }
+.is-up .lies-up::before { content: none; }
+.lies-back { background: var(--back) center / 100% 100%; box-shadow: 0 0.35rem 0.9rem rgb(0 0 0 / 0.3); }
+.said { display: grid; grid-template-columns: 1fr 1fr; gap: 2.75rem clamp(2rem, 6vw, 6.5rem); margin-top: clamp(3rem, 10vh, 6.5rem); }
+.said .display { font-size: clamp(2.25rem, 1rem + 2.2vw, 3.25rem); font-stretch: 58%; margin-bottom: 0.34em; }
+.said p:not(.display), .said figcaption { font-size: clamp(1.25rem, 0.9rem + 0.95vw, 1.75rem); line-height: 1.3; text-wrap: balance; }
+.said figcaption { margin-top: 0.8rem; font-weight: 760; }
 
 /* ---------- the visitor runs the follow spot ---------- */
 .faces { position: relative; z-index: 2; height: 100vh; height: 100svh; min-height: 34rem; overflow: hidden; overflow: clip; background: #06002a; }
@@ -162,7 +178,9 @@ blockquote { font-size: clamp(1.6rem, 0.95rem + 1.75vw, 2.75rem); font-weight: 7
   .way-pic .turn { height: auto; aspect-ratio: 1.5; }
   .way dl > div:last-child { min-height: 0; }
   .way dl { margin-bottom: 0.4rem; }
-  .said { grid-template-columns: 1fr; }
+  .bill h2 { font-size: min(var(--t-head), 10vw); white-space: normal; }
+  .bill-top { grid-template-columns: minmax(0, 1fr); }
+  .said { grid-template-columns: minmax(0, 1fr); }
   .gag { grid-template-columns: 1fr; align-content: center; gap: 1.75rem; }
   .gag-spot { justify-self: center; width: max(9rem, min(82vw, 46vh, 100svh - 25rem)); }
   .gag h2 { max-width: none; font-size: clamp(3rem, 14vw, 7rem); }
@@ -188,6 +206,10 @@ blockquote { font-size: clamp(1.6rem, 0.95rem + 1.75vw, 2.75rem); font-weight: 7
   .gag h2 { max-width: 8ch; font-size: 15.5vh; }
   .gag .acts, .gag-reply { margin-top: 1rem; }
   .gag-reply { min-height: 3rem; }
+}
+@media (max-width: 44rem) {
+  .wall { --row: min(22vw, 8rem); grid-template-columns: 1fr 1fr; }
+  .said .display { font-size: min(8.8vw, 2.75rem); }
 }
 @media (max-width: 32rem) {
   .wait-row { flex-direction: column; }

@@ -6,6 +6,7 @@ import './styles/finale.css'
 import './styles/book.css'
 import './styles/plain.css'
 import './styles/contrast.css'
+import './styles/print.css'
 import { calm, gsap, ScrollTrigger, wait } from './app.js'
 import { turns } from './lib/turn.js'
 import { spreads } from './lib/spread.js'
@@ -38,7 +39,7 @@ const first = act()
 touchScene()
 turns()
 shows()
-const poster = bill()
+bill()
 const crowd = faces()
 about()
 const web = connections()
@@ -52,7 +53,7 @@ document.querySelector('[data-year]').textContent = new Date().getFullYear()
 page.dataset.ready = ''
 
 // Sections that measure themselves, from the top of the page down.
-const measure = () => { poster.layout(); crowd.layout(); web.layout(); last.layout(); ScrollTrigger.refresh(); header.read(); photo.read() }
+const measure = () => { crowd.layout(); web.layout(); last.layout(); ScrollTrigger.refresh(); header.read(); photo.read() }
 // A slow line does not keep anyone in the dark: after a moment the page opens with what it has.
 const ready = Promise.race([Promise.all([fonts, portrait]), wait(2500)]).then(() => { first.layout() })
 opening(ready, (instant) => first.open(instant)).then(measure)

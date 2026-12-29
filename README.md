@@ -23,7 +23,7 @@ Vercel recognizes the project (Vite) and needs no settings. `vercel.json` does t
 ## Before it goes live
 
 1. **Connect the forms.** Without a form service, both forms open the visitor's own email app with everything written out, and the page says so. To receive enquiries directly, set `VITE_FORM_ENDPOINT` to the address of a service that accepts JSON (Formspree, Basin or your own) and build again. On Vercel that is Settings, Environment Variables, then a new deployment.
-2. **Get the original photos and films.** Everything here comes from his current site and is compressed.
+2. **Get the original photos, films and logos.** Everything here comes from his current site and is compressed. The client logos are redrawn from his own logo wall, so swap in the companies' official files, and make sure he may show each one.
 
 ## Where things are
 
@@ -39,8 +39,10 @@ Vercel recognizes the project (Vite) and needs no settings. `vercel.json` does t
 | `src/styles/base.css` | Colors, type sizes and buttons |
 | `src/styles/plain.css` | The page for browsers where the script never arrives |
 | `src/styles/contrast.css` | High contrast themes |
+| `src/styles/print.css` | The page on paper or as a PDF: two sheets with his shows, his clients and his contact details |
+| `public/img/logos/` | His clients' logos. `--w` on each one in `index.html` sets its width against the height of the row |
 | `public/video/` | `film.mp4` is his film, with sound. `loop.mp4` and `loop-m.mp4` are the silent cuts for wide and upright screens |
 
-The typeface is Science Gothic, free to use (license in `public/fonts`). Photos, films and the logo belong to Caesar.
+The typeface is Science Gothic, free to use (license in `public/fonts`). Photos, films and his logo belong to Caesar, the client logos to those companies.
 
 Whatever drifts by itself comes to rest a few seconds after the last scroll or pointer movement, and the film has a pause button. With reduced motion switched on, nothing flies, nothing scrolls by itself and the film waits for a click. Everything works from the keyboard.
